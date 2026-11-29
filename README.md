@@ -31,3 +31,5 @@ The 3D viewport is the hero on staging and showcase: floating frosted-glass HUD 
 Demo mode: when the backend `/health` check fails, the nav shows "Demo mode" and the portal, staging and showcase run on `src/data/demo-residence.ts`. "Load Demo Residence" simulates the 5-stage pipeline. Viewing modes: orbit, walk (click the ground or WASD, drag to look; slides out of the building footprint), guided tour (waypoints from the patch) and a 2D floorplate fallback that is also used if the WebGL context is lost.
 
 The staging inspector also shows the multi-persona design summary (per-persona score, guardrail self-corrections, critic score), a data-lineage SHA-256 badge and a link to the MLflow run (`VITE_MLFLOW_BASE_URL`, default `http://localhost:5000`). These come from `ai_design_audit` in the patch contract; the human approval gate still controls publishing.
+
+Bundle and manifest URLs come from `VITE_CDN_BASE_URL`, which now points at the backend's local storage route (`http://localhost:8080/storage`); swap it for a CDN origin when a cloud storage provider exists.
