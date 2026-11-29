@@ -1,1 +1,87 @@
 @import "tailwindcss";
+
+@theme {
+  --color-bone: #f4efe6;
+  --color-paper: #fbf9f4;
+  --color-travertine: #e6dccb;
+  --color-ink: #1d1b18;
+  --color-stone: #6f685d;
+  --color-brass: #9c7a3a;
+  --color-patina: #4d6a5c;
+  --color-terracotta: #b0533a;
+  --color-hairline: rgb(29 27 24 / 0.12);
+
+  --font-display: "Newsreader", "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 18px 50px -18px rgb(29 27 24 / 0.35);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[lang="ar"] {
+  --font-sans: "IBM Plex Sans Arabic", "Hanken Grotesk", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Newsreader", serif;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(156 122 58 / 0.1), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(77 106 92 / 0.08), transparent 60%),
+    var(--color-bone);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgb(29 27 24 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(29 27 24 / 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.glass {
+  background: rgb(251 249 244 / 0.72);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: var(--shadow-float);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-stone);
+}
+
+.numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(77 106 92 / 0.45); }
+  100% { box-shadow: 0 0 0 9px rgb(77 106 92 / 0); }
+}
+
+.rise { animation: rise 0.8s var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.slide-in { animation: slide-in 0.6s var(--ease-out-expo) both; }
+.live-dot { animation: pulse-ring 2s ease-out infinite; }
+
+input[type="range"] { accent-color: var(--color-brass); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .slide-in, .live-dot { animation: none; }
+}
