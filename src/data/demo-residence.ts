@@ -84,6 +84,19 @@ export const DEMO_AI_PATCH: HitlOverridePatch = {
     generated_at_utc: '2026-11-29T09:12:00Z',
     guardrail_rejections_count: 2,
     human_approved: false,
+    code_mode_enabled: true,
+    lineage_id: 'lin_9c1e4a7b2d5f8a03',
+    lineage_sha256: '2b52281c96b94f611bdedc75f2ac104adbc5322dd815a19b5d3251e52fac75c1',
+    mlflow_run_id: '7408a3ed6bd54707b916bf1e1c8ad589',
+    mlflow_experiment_id: '1',
+    critic_score: 0.93,
+    persona_summaries: [
+      { persona_id: 'spatial_architect', sdk_calls_count: 2, guardrail_rejections_count: 0, duration_ms: 3120, score: 1, summary: 'Spawn + 4 tour stops set' },
+      { persona_id: 'material_specifier', sdk_calls_count: 4, guardrail_rejections_count: 1, duration_ms: 4410, score: 1, summary: 'Floors, facade, ceilings bound; glass-on-wall rejected' },
+      { persona_id: 'lighting_director', sdk_calls_count: 2, guardrail_rejections_count: 0, duration_ms: 2890, score: 1, summary: 'Golden-hour rig for baking' },
+      { persona_id: 'staging_specialist', sdk_calls_count: 7, guardrail_rejections_count: 1, duration_ms: 9650, score: 0.7, summary: '4 assets placed; 1 door-clearance retry' },
+      { persona_id: 'design_critic', sdk_calls_count: 0, guardrail_rejections_count: 0, duration_ms: 4, score: 0.93, summary: 'Approved at 0.93' },
+    ],
   },
 }
 
