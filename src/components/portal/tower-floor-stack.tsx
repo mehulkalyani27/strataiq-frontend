@@ -1,10 +1,12 @@
-import { Footprints, Plus, Ruler } from 'lucide-react'
+import { FileText, Footprints, Plus, Ruler } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DEMO_SLUG } from '../../data/demo-residence'
 import { useTowerStore } from '../../store/tower-store'
 import type { ManifestSlot } from '../../types/contracts'
+import { useShowcaseAssets } from '../../hooks/use-showcase-assets'
 import { Button } from '../ui/button'
+import { DrawingSpecInspector } from './drawing-spec-inspector'
 
 const STATUS_STYLE: Record<ManifestSlot['status'], string> = {
   READY: 'border-patina/60 bg-patina/10 text-patina',
@@ -16,6 +18,20 @@ const STATUS_STYLE: Record<ManifestSlot['status'], string> = {
 interface TowerFloorStackProps {
   selectedFloor: number
   onSelectFloor: (floor: number) => void
+}
+
+function SpecButton({ floor, label }: { floor: number; label: string }) {
+  const { specUrl } = useShowcaseAssets(floor)
+  const [open, setOpen] = useState(false)
+  if (!specUrl) return null
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Drawing spec ${label}`} className="rounded-full p-1.5 text-stone hover:bg-ink hover:text-paper">
+        <FileText size={14} />
+      </button>
+      {open && <DrawingSpecInspector url={specUrl} title={label} onClose={() => setOpen(false)} />}
+    </>
+  )
 }
 
 function NewTowerForm({ onDone }: { onDone: () => void }) {
@@ -97,6 +113,7 @@ export function TowerFloorStack({ selectedFloor, onSelectFloor }: TowerFloorStac
             <span className={`eyebrow rounded-full border px-2 py-0.5 ${STATUS_STYLE[slot.status]}`}>{slot.status}</span>
             {slot.status === 'READY' ? (
               <span className="flex gap-1">
+                <SpecButton floor={slot.floor_number} label={slot.label} />
                 <Link to={`/showcase/${DEMO_SLUG}`} onClick={() => setActiveFloor(slot.floor_number)} aria-label={`Walk ${slot.label}`} className="rounded-full p-1.5 text-stone hover:bg-ink hover:text-paper">
                   <Footprints size={14} />
                 </Link>

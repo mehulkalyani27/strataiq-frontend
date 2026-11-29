@@ -1,6 +1,6 @@
 import { ContactShadows, Grid, Sky } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { EdgesGeometry, BoxGeometry } from 'three'
 import { useListings } from '../../hooks/use-listings'
 import { SLAB_THICKNESS_M, getTemplateGeometry } from '../../engine/template-geometry'
@@ -16,6 +16,8 @@ import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
 import type { ManifestSlot, TemplateManifest, UnitStatus } from '../../types/contracts'
 import { DEFAULT_LIGHTING_RIG } from '../../types/scene'
+import { showcaseAssetsFor } from '../../hooks/use-showcase-assets'
+import { BakedModel, ModelBoundary } from './baked-model'
 import { UnitVolume } from './unit-volume'
 
 const SUN_DISTANCE_M = 60
@@ -78,16 +80,31 @@ interface FloorInstanceProps {
   roofNeeded: boolean
   active: boolean
   statusByCode: Map<string, UnitStatus>
+  modelUrl: string | null
 }
 
-function FloorInstance({ slot, template, roofNeeded, active, statusByCode }: FloorInstanceProps) {
+function FloorInstance({ slot, template, roofNeeded, active, statusByCode, modelUrl }: FloorInstanceProps) {
   const geometry = getTemplateGeometry(template)
   const wallColor = useSceneStore((state) => materialColorFor(state.hitlPatch, 'facade', '#cfc8ba', WALL_COLORS))
   const floorColor = useSceneStore((state) => materialColorFor(state.hitlPatch, 'floors', '#b88a58', FLOOR_COLORS))
   const stagedVisible = useSceneStore((state) => state.stagedAssetsVisible)
   const stagedAssets = useSceneStore((state) => state.hitlPatch.staging_assets)
+  const walking = useSceneStore((state) => state.cameraMode === 'WALK')
   const ceiling = slot.ceiling_height_m
   const processing = slot.status === 'PROCESSING'
+
+  const procedural = (
+    <>
+      {geometry.roomFloors && (
+        <mesh geometry={geometry.roomFloors} position={[0, 0.01, 0]}>
+          <meshStandardMaterial color={floorColor} roughness={0.7} />
+        </mesh>
+      )}
+      <mesh geometry={geometry.walls} scale={[1, ceiling, 1]}>
+        <meshStandardMaterial color={wallColor} roughness={0.85} transparent={processing} opacity={processing ? 0.4 : 1} />
+      </mesh>
+    </>
+  )
 
   return (
     <group position={[slot.alignment_offset_xy[0], slot.z_elevation_m, slot.alignment_offset_xy[1]]}>
@@ -101,14 +118,15 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode }: Flo
           <meshStandardMaterial color={wallColor} roughness={0.6} />
         </mesh>
       )}
-      {geometry.roomFloors && (
-        <mesh geometry={geometry.roomFloors} position={[0, 0.01, 0]}>
-          <meshStandardMaterial color={floorColor} roughness={0.7} />
-        </mesh>
+      {modelUrl ? (
+        <ModelBoundary fallback={procedural}>
+          <Suspense fallback={procedural}>
+            <BakedModel url={modelUrl} showCeilings={walking && active} />
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        procedural
       )}
-      <mesh geometry={geometry.walls} scale={[1, ceiling, 1]}>
-        <meshStandardMaterial color={wallColor} roughness={0.85} transparent={processing} opacity={processing ? 0.4 : 1} />
-      </mesh>
       {template.unit_shells.map((shell) => {
         const code = slot.units.find((unit) => unit.local_unit_id === shell.local_id)?.unit_code
         const volume = geometry.unitVolumes.get(shell.local_id)
@@ -149,6 +167,12 @@ export function TowerScene() {
     return { width: geometry.width, depth: geometry.depth, centerX: geometry.centerX, centerZ: geometry.centerZ }
   }, [building, templates])
 
+  const modelUrlFor = (templateId: string | null): string | null => {
+    if (!templateId) return null
+    const entry = building?.templates.find((template) => template.id === templateId)
+    return showcaseAssetsFor(entry?.manifest_path ?? null, templates[templateId]?.assets).modelUrl
+  }
+
   if (!building) return null
   return (
     <>
@@ -172,6 +196,7 @@ export function TowerScene() {
             roofNeeded={above?.status !== 'READY'}
             active={slot.floor_number === activeFloor}
             statusByCode={statusByCode}
+            modelUrl={modelUrlFor(slot.template_id)}
           />
         )
       })}

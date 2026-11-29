@@ -8,7 +8,11 @@ import { FloorSelector } from '../components/ui/floor-selector'
 import { SegmentedControl } from '../components/ui/segmented-control'
 import { LifecycleBadge } from '../components/ui/lifecycle-badge'
 import { Fallback2dView } from '../components/viewer/fallback-2d-view'
+import { ViewerSourceToggle, type ViewerSource } from '../components/viewer/viewer-source-toggle'
 import { WalkableCanvas } from '../components/viewer/walkable-canvas'
+import { WebViewPreview } from '../components/viewer/webview-preview'
+import { DrawingSpecInspector } from '../components/portal/drawing-spec-inspector'
+import { useShowcaseAssets } from '../hooks/use-showcase-assets'
 import { DEMO_SLUG } from '../data/demo-residence'
 import { usePortalStore } from '../store/portal-store'
 import { useSceneStore } from '../store/scene-store'
@@ -29,6 +33,10 @@ export function HitlStagingPage() {
   const [publishing, setPublishing] = useState(false)
   const [publishNote, setPublishNote] = useState<string | null>(null)
   const [contextLost, setContextLost] = useState(false)
+  const [source, setSource] = useState<ViewerSource>('native')
+  const [inspecting, setInspecting] = useState(false)
+  const { walkableUrl, specUrl } = useShowcaseAssets()
+  const showWebView = source === 'webview' && walkableUrl !== null
 
   const handlePublish = async () => {
     setPublishing(true)
@@ -44,7 +52,13 @@ export function HitlStagingPage() {
 
   return (
     <div className="fixed inset-0 bg-bone">
-      {cameraMode === 'PLAN' || contextLost ? <Fallback2dView /> : <WalkableCanvas onContextLost={() => setContextLost(true)} />}
+      {showWebView ? (
+        <WebViewPreview src={walkableUrl} />
+      ) : cameraMode === 'PLAN' || contextLost ? (
+        <Fallback2dView />
+      ) : (
+        <WalkableCanvas onContextLost={() => setContextLost(true)} />
+      )}
 
       <div className="glass pointer-events-auto absolute start-4 top-24 flex items-center gap-4 rounded-2xl px-5 py-3">
         <div>
@@ -57,7 +71,14 @@ export function HitlStagingPage() {
       <div className="glass absolute bottom-6 start-4 flex items-center gap-3 rounded-full px-3 py-1.5">
         <SegmentedControl label="Camera mode" options={STAGING_MODES} value={cameraMode} onChange={setCameraMode} />
         <FloorSelector onlyReady />
+        {walkableUrl && <ViewerSourceToggle value={source} onChange={setSource} />}
+        {specUrl && (
+          <button type="button" onClick={() => setInspecting(true)} className="rounded-full border border-hairline px-3 py-1 text-xs font-medium hover:bg-ink hover:text-paper">
+            Drawing spec
+          </button>
+        )}
       </div>
+      {inspecting && specUrl && <DrawingSpecInspector url={specUrl} title={project?.name ?? slug} onClose={() => setInspecting(false)} />}
 
       <aside className="glass slide-in absolute inset-y-24 end-4 w-[22rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-3xl">
         <div className="border-b border-hairline p-5">

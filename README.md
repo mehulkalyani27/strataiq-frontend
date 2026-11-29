@@ -41,3 +41,7 @@ The tower store (`store/tower-store.ts`) has two interchangeable backends. **Dem
 - **Portal**: the floor stack lists every floor with its derived elevation and unit codes; "+" adds a floor, the upload panel picks the scope (single floor, typical range, full 3D), floors, label, design vibe, and optionally the overall length for unitless drawings. Floors can be added in any order; the others do not move.
 - **Showcase**: floors stack at their true elevations over a site grid; orbit, walk (wall-collider sliding, doorways walkable, spawn per floor), guided tour per floor, and a 2D floorplate fallback. Geometry is built once per template and shared by every floor that uses it. A single uploaded floor is immediately playable.
 - **HITL staging**: the alignment adjuster overlays the reference floor as a ghost; drag, type or nudge the offset, or reset to auto. Nudging never re-bakes.
+
+## Spec inspector and WebView preview
+
+In live mode, ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` (unlit, baked vertex colours) into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Demo mode has no generated files, so neither control appears.

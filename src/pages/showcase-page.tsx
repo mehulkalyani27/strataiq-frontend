@@ -5,7 +5,10 @@ import { NavigationDock } from '../components/showcase/navigation-dock'
 import { ResidenceDrawer } from '../components/showcase/residence-drawer'
 import { TitlePlaque } from '../components/showcase/title-plaque'
 import { Fallback2dView } from '../components/viewer/fallback-2d-view'
+import { ViewerSourceToggle, type ViewerSource } from '../components/viewer/viewer-source-toggle'
 import { WalkableCanvas } from '../components/viewer/walkable-canvas'
+import { WebViewPreview } from '../components/viewer/webview-preview'
+import { useShowcaseAssets } from '../hooks/use-showcase-assets'
 import { DEMO_BROKERS, DEMO_SLUG } from '../data/demo-residence'
 import { usePortalStore } from '../store/portal-store'
 import { useSceneStore } from '../store/scene-store'
@@ -26,6 +29,9 @@ export function ShowcasePage() {
   const cameraMode = useSceneStore((state) => state.cameraMode)
   const setCameraMode = useSceneStore((state) => state.setCameraMode)
   const [contextLost, setContextLost] = useState(false)
+  const [source, setSource] = useState<ViewerSource>('native')
+  const { walkableUrl } = useShowcaseAssets()
+  const showWebView = source === 'webview' && walkableUrl !== null
 
   useEffect(() => {
     setCameraMode('ORBIT')
@@ -33,11 +39,26 @@ export function ShowcasePage() {
 
   return (
     <div className="fixed inset-0 bg-bone">
-      {cameraMode === 'PLAN' || contextLost ? <Fallback2dView /> : <WalkableCanvas onContextLost={() => setContextLost(true)} />}
-      <TitlePlaque name={project?.name ?? slug} tower={project?.tower ?? ''} />
-      <ResidenceDrawer broker={broker} projectName={project?.name ?? slug} />
-      {broker && <BrokerCard broker={broker} />}
-      <NavigationDock />
+      {showWebView ? (
+        <WebViewPreview src={walkableUrl} />
+      ) : cameraMode === 'PLAN' || contextLost ? (
+        <Fallback2dView />
+      ) : (
+        <WalkableCanvas onContextLost={() => setContextLost(true)} />
+      )}
+      {!showWebView && (
+        <>
+          <TitlePlaque name={project?.name ?? slug} tower={project?.tower ?? ''} />
+          <ResidenceDrawer broker={broker} projectName={project?.name ?? slug} />
+          {broker && <BrokerCard broker={broker} />}
+          <NavigationDock />
+        </>
+      )}
+      {walkableUrl && (
+        <div className="glass absolute bottom-6 start-4 rounded-full px-2 py-1">
+          <ViewerSourceToggle value={source} onChange={setSource} />
+        </div>
+      )}
     </div>
   )
 }
