@@ -1,26 +1,9 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { useBackendHealth, type BackendHealth } from '../../hooks/use-backend-health'
-import { ENV } from '../../config/env'
+import { useBackendHealth } from '../../hooks/use-backend-health'
 import { useTowerStore } from '../../store/tower-store'
 import { ErrorPanel } from '../ui/error-panel'
 import { ErrorBoundary } from './error-boundary'
-
-const STATUS_COPY: Record<BackendHealth['status'], { label: string; dot: string }> = {
-  checking: { label: 'Connecting', dot: 'bg-stone' },
-  live: { label: 'Live API', dot: 'bg-patina live-dot' },
-  unreachable: { label: 'Backend unreachable', dot: 'bg-terracotta' },
-}
-
-function StatusIndicator({ status }: { status: BackendHealth['status'] }) {
-  const { label, dot } = STATUS_COPY[status]
-  return (
-    <span className="eyebrow flex items-center gap-2" title={`Backend health: ${ENV.API_BASE_URL}/health`}>
-      <span className={`h-2 w-2 rounded-full ${dot}`} />
-      {label}
-    </span>
-  )
-}
 
 export function AppShell() {
   const health = useBackendHealth()
@@ -30,7 +13,6 @@ export function AppShell() {
   }, [health.status])
 
   const navItems = [
-    { to: '/', label: 'Portal', end: true },
     ...(towerId
       ? [
           { to: `/staging/${towerId}`, label: 'HITL Staging', end: false },
@@ -64,9 +46,6 @@ export function AppShell() {
               </li>
             ))}
           </ul>
-          <div className="hidden md:block">
-            <StatusIndicator status={health.status} />
-          </div>
         </nav>
         {health.status === 'unreachable' && (
           <ErrorPanel title="Backend unreachable" error={health.error} className="pointer-events-auto w-full max-w-2xl" />
