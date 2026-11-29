@@ -26,7 +26,7 @@ The frontend consumes only the backend API, `manifest.json` and the `HitlOverrid
 
 A light, architectural "atelier" look rather than dark-mode SaaS: warm limestone and travertine neutrals, ink text, a single brass accent, patina green for availability. Newsreader (display serif) is paired with Hanken Grotesk (UI) and IBM Plex Mono (numerals, eyebrows); IBM Plex Sans Arabic takes over when the language is `AR` and the layout flips to RTL through logical `start`/`end` utilities. Tokens live in `src/index.css` (`@theme`).
 
-The 3D viewport is the hero on staging and showcase: floating frosted-glass HUD panels, a bottom navigation dock, staggered rise-in motion (disabled under `prefers-reduced-motion`). The scene renders the generated `scene.glb` (baked, unlit) and responds to the `HitlOverridePatch` state of the inspector: finishes, sun elevation, colour temperature and exposure update live. `shadows` stays off (lighting is meant to be baked), with a single contact-shadow pass.
+The 3D viewport is the hero on staging and showcase: floating frosted-glass HUD panels, a bottom navigation dock, staggered rise-in motion (disabled under `prefers-reduced-motion`). The scene renders the generated `scene.glb` with its own PBR materials, lit in real time from the studio's resolved `lighting` block in the template manifest (`SceneLighting`: ACES tone mapping, environment, hemisphere fill, one shadow-casting sun, room lights while walking) and responds to the `HitlOverridePatch` state of the inspector: sun elevation, colour temperature, exposure and the lighting moods re-derive the lighting live (`engine/lighting.ts` mirrors the studio's formula; `npm run check:lighting` verifies the match against shared vectors). Walk mode adds a GTAO ambient-occlusion pass that turns itself off, with a visible note, on software rendering, touch devices or a low frame rate.
 
 ## Live-only operation and explicit errors
 
@@ -52,11 +52,11 @@ The tower store (`store/tower-store.ts`) loads `building_manifest.json`, every R
 
 - **Portal**: the floor stack lists every floor with its derived elevation and unit codes; "+" adds a floor, the upload panel picks the scope (single floor, typical range, full 3D), floors, label, design vibe, and optionally the overall length for unitless drawings. Floors can be added in any order; the others do not move.
 - **Showcase**: floors stack at their true elevations over a site grid; orbit, walk (wall-collider sliding, doorways walkable, spawn per floor), guided tour per floor, and an explicit 2D floorplate mode. Geometry is built once per template and shared by every floor that uses it. A single uploaded floor is immediately playable.
-- **HITL staging**: the alignment adjuster overlays the reference floor as a ghost; drag, type or nudge the offset, or reset to auto. Nudging never re-bakes.
+- **HITL staging**: the alignment adjuster overlays the reference floor as a ghost; drag, type or nudge the offset, or reset to auto. Nudging never re-runs the studio.
 
 ## Spec inspector and WebView preview
 
-Ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` (unlit, baked vertex colours) into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
+Ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
 
 ## Portal design
 

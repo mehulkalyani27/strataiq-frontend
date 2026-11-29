@@ -1,48 +1,26 @@
-import { ContactShadows, Grid, Sky } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
+import { ContactShadows, Grid } from '@react-three/drei'
 import { Suspense, useEffect, useMemo } from 'react'
 import { EdgesGeometry, BoxGeometry } from 'three'
 import { useListings } from '../../hooks/use-listings'
 import { SLAB_THICKNESS_M, disposeTemplateGeometry, getTemplateGeometry, templateFootprint } from '../../engine/template-geometry'
-import {
-  STAGING_DIMENSIONS,
-  WALL_COLORS,
-  kelvinToColor,
-  materialColorFor,
-  sunPosition,
-} from '../../engine/material-palette'
+import { STAGING_DIMENSIONS, WALL_COLORS, materialColorFor } from '../../engine/material-palette'
 import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
 import type { ManifestSlot, TemplateManifest, UnitStatus } from '../../types/contracts'
-import { DEFAULT_LIGHTING_RIG } from '../../types/scene'
 import { showcaseAssetsFor } from '../../hooks/use-showcase-assets'
-import { BakedModel, ModelErrorBoundary } from './baked-model'
+import { useActiveFloor } from '../../hooks/use-active-floor'
+import { useLightingSpec } from '../../hooks/use-lighting-spec'
+import { ModelErrorBoundary, SceneModel } from './scene-model'
+import { SceneLighting, type ShadowVolume } from './scene-lighting'
 import { UnitVolume } from './unit-volume'
 
-const SUN_DISTANCE_M = 60
-
-function Lighting() {
-  const rig = useSceneStore((state) => state.hitlPatch.lighting_rig) ?? DEFAULT_LIGHTING_RIG
-  const gl = useThree((state) => state.gl)
-  const sun = useMemo(() => sunPosition(rig.sun_elevation_deg, rig.sun_azimuth_deg, SUN_DISTANCE_M), [rig])
-  const sunColor = useMemo(() => kelvinToColor(rig.room_light_kelvin), [rig.room_light_kelvin])
-  useEffect(() => {
-    gl.toneMappingExposure = rig.exposure
-  }, [gl, rig.exposure])
-  return (
-    <>
-      <fog attach="fog" args={['#e4eaea', 140, 520]} />
-      <Sky sunPosition={sun} turbidity={4} rayleigh={1.4} mieCoefficient={0.004} />
-      <hemisphereLight args={['#e4edf0', '#e6dccb', 1.05]} />
-      <directionalLight position={sun} color={sunColor} intensity={3} />
-    </>
-  )
-}
+const TOWER_SHADOW_MARGIN_M = 6
+const TOWER_SHADOW_MAP_SIZE = 4096
 
 function Site() {
   return (
     <group>
-      <mesh position={[0, -0.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, -0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[600, 48]} />
         <meshStandardMaterial color="#ebe5d8" roughness={1} />
       </mesh>
@@ -98,12 +76,12 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode, model
 
   return (
     <group position={[slot.alignment_offset_xy[0], slot.z_elevation_m, slot.alignment_offset_xy[1]]}>
-      <mesh position={[geometry.centerX, -SLAB_THICKNESS_M / 2, geometry.centerZ]}>
+      <mesh position={[geometry.centerX, -SLAB_THICKNESS_M / 2, geometry.centerZ]} castShadow receiveShadow>
         <boxGeometry args={[geometry.width + 0.4, SLAB_THICKNESS_M, geometry.depth + 0.4]} />
         <meshStandardMaterial color={wallColor} roughness={0.8} transparent={processing} opacity={processing ? 0.4 : 1} />
       </mesh>
       {roofNeeded && (
-        <mesh position={[geometry.centerX, ceiling + SLAB_THICKNESS_M / 2, geometry.centerZ]}>
+        <mesh position={[geometry.centerX, ceiling + SLAB_THICKNESS_M / 2, geometry.centerZ]} castShadow receiveShadow>
           <boxGeometry args={[geometry.width + 1.2, SLAB_THICKNESS_M, geometry.depth + 1.2]} />
           <meshStandardMaterial color={wallColor} roughness={0.6} />
         </mesh>
@@ -111,7 +89,7 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode, model
       {modelUrl && (
         <ModelErrorBoundary url={modelUrl}>
           <Suspense fallback={null}>
-            <BakedModel url={modelUrl} showCeilings={walking && active} />
+            <SceneModel url={modelUrl} showCeilings={walking && active} />
           </Suspense>
         </ModelErrorBoundary>
       )}
@@ -141,6 +119,9 @@ export function TowerScene() {
   const templates = useTowerStore((state) => state.templates)
   const activeFloor = useTowerStore((state) => state.activeFloor)
   const listings = useListings()
+  const spec = useLightingSpec()
+  const floor = useActiveFloor()
+  const walking = useSceneStore((state) => state.cameraMode === 'WALK' || state.cameraMode === 'TOUR')
   const statusByCode = useMemo(() => new Map(listings.map((listing) => [listing.code, listing.unit?.status ?? null])), [listings])
 
   useEffect(
@@ -159,12 +140,29 @@ export function TowerScene() {
     return showcaseAssetsFor(entry?.manifest_path ?? null, templates[templateId]?.assets).modelUrl
   }
 
-  if (!building) return null
+  const towerShadow: ShadowVolume | null = useMemo(() => {
+    if (!building) return null
+    const height = building.total_height_m
+    return {
+      center: [footprint.centerX, height / 2, footprint.centerZ],
+      radius: Math.hypot(footprint.width, footprint.depth, height) / 2 + TOWER_SHADOW_MARGIN_M,
+      mapSize: TOWER_SHADOW_MAP_SIZE,
+    }
+  }, [building, footprint])
+
+  if (!building || !spec || !towerShadow) return null
+  const floorShadow: ShadowVolume | null = floor
+    ? {
+        center: [floor.origin[0] + spec.shadow.center[0], floor.origin[1] + spec.shadow.center[1], floor.origin[2] + spec.shadow.center[2]],
+        radius: spec.shadow.radius,
+        mapSize: spec.shadow.map_size,
+      }
+    : null
   return (
     <>
-      <Lighting />
+      <SceneLighting spec={spec} shadow={walking && floorShadow ? floorShadow : towerShadow} roomLightsAt={walking && floor ? floor.origin : null} />
       <Site />
-      <mesh position={[footprint.centerX, -0.2, footprint.centerZ]}>
+      <mesh position={[footprint.centerX, -0.2, footprint.centerZ]} receiveShadow>
         <boxGeometry args={[footprint.width + 10, 0.4, footprint.depth + 14]} />
         <meshStandardMaterial color="#e6dccb" roughness={0.9} />
       </mesh>

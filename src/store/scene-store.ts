@@ -12,6 +12,7 @@ interface SceneState {
   stagedAssetsVisible: boolean
   walkTarget: [number, number] | null
   tourLabel: string | null
+  qualityNote: string | null
 }
 
 interface SceneActions {
@@ -25,12 +26,14 @@ interface SceneActions {
   toggleStagedAssetsVisible: () => void
   setWalkTarget: (target: [number, number] | null) => void
   setTourLabel: (label: string | null) => void
+  setQualityNote: (note: string | null) => void
   setAiApproved: (approved: boolean) => void
 }
 
 export const useSceneStore = create<SceneState & SceneActions>((set) => ({
   selectedUnitId: null,
   hoveredUnitId: null,
+  qualityNote: null,
   cameraMode: 'ORBIT',
   hitlPatch: EMPTY_HITL_PATCH,
   stagedAssetsVisible: true,
@@ -76,6 +79,7 @@ export const useSceneStore = create<SceneState & SceneActions>((set) => ({
   toggleStagedAssetsVisible: () => set((state) => ({ stagedAssetsVisible: !state.stagedAssetsVisible })),
   setWalkTarget: (target) => set({ walkTarget: target }),
   setTourLabel: (label) => set({ tourLabel: label }),
+  setQualityNote: (note) => set({ qualityNote: note }),
   setAiApproved: (approved) =>
     set((state) => ({
       hitlPatch: state.hitlPatch.ai_design_audit

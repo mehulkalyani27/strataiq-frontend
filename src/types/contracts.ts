@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+const vec3TupleSchema = z.tuple([z.number(), z.number(), z.number()])
+
 export const PIPELINE_STAGES = [
   'QUEUED',
   'PARSING',
@@ -56,8 +58,6 @@ export const bundleManifestSchema = z.object({
   pick_shells: z.array(pickShellSchema),
   assets: bundleAssetsSchema,
 })
-
-const vec3TupleSchema = z.tuple([z.number(), z.number(), z.number()])
 
 export const multiAnchorKeySchema = z.object({
   global_id: z.string().nullable(),
@@ -184,6 +184,8 @@ export type AgentProvider = z.infer<typeof agentProviderSchema>
 export type MultiAnchorKey = z.infer<typeof multiAnchorKeySchema>
 export type MaterialBinding = z.infer<typeof materialBindingSchema>
 export type LightingRig = z.infer<typeof lightingRigSchema>
+export type LightingSpec = z.infer<typeof lightingSpecSchema>
+export type AmbientMood = z.infer<typeof ambientMoodSchema>
 export type StagingAsset = z.infer<typeof stagingAssetSchema>
 export type CameraWaypoint = z.infer<typeof cameraWaypointSchema>
 export type PersonaAuditSummary = z.infer<typeof personaAuditSummarySchema>
@@ -236,6 +238,34 @@ export const tourStopSchema = z.object({
   look_at_xyz: vec3TupleSchema,
 })
 
+const hexColorSchema = z.string().regex(/^#[0-9a-f]{6}$/)
+
+export const ambientMoodSchema = z.enum(['NEUTRAL', 'WARM', 'COOL', 'GOLDEN_HOUR'])
+
+export const lightingSpecSchema = z.object({
+  version: z.literal('1'),
+  rig: z.object({
+    hdri_preset: z.string(),
+    sun_elevation_deg: z.number(),
+    sun_azimuth_deg: z.number(),
+    room_light_kelvin: z.number(),
+    exposure: z.number(),
+  }),
+  mood: ambientMoodSchema,
+  sun: z.object({ direction: vec3TupleSchema, color: hexColorSchema, intensity: z.number() }),
+  sky: z.object({
+    background: hexColorSchema,
+    hemisphere_sky: hexColorSchema,
+    hemisphere_ground: hexColorSchema,
+    hemisphere_intensity: z.number(),
+    environment_intensity: z.number(),
+  }),
+  exposure: z.number(),
+  interior_lights: z.array(z.object({ position: vec3TupleSchema, color: hexColorSchema, intensity: z.number(), distance: z.number() })),
+  shadow: z.object({ center: vec3TupleSchema, radius: z.number(), map_size: z.number().int(), bias: z.number(), normal_bias: z.number() }),
+  ao: z.object({ enabled: z.boolean(), radius: z.number(), intensity: z.number() }),
+})
+
 export const templateManifestSchema = z.object({
   version: z.string(),
   template_id: z.string(),
@@ -255,6 +285,7 @@ export const templateManifestSchema = z.object({
   alignment: alignmentSchema,
   design_vibe: z.string().nullable(),
   bake: z.object({ status: z.string(), input_sha256: z.string(), ceiling_height_m: z.number() }),
+  lighting: lightingSpecSchema,
   assets: z.record(z.string(), z.string().nullable()),
 })
 

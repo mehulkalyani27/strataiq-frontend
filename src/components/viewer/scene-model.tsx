@@ -1,14 +1,16 @@
 import { useGLTF } from '@react-three/drei'
 import { Component, useEffect, useMemo, type ReactNode } from 'react'
-import { Mesh, MeshBasicMaterial, Texture, type Material, type Object3D } from 'three'
+import { Mesh, MeshStandardMaterial, Texture, type Material, type Object3D } from 'three'
 import { ModelLoadError } from '../../lib/viewer-errors'
 
-interface BakedModelProps {
+interface SceneModelProps {
   url: string
   showCeilings: boolean
 }
 
-const GLASS_OPACITY = 0.3
+const GLASS_OPACITY = 0.28
+const GLASS_ROUGHNESS = 0.05
+const SHADOWED_PREFIXES = ['wall_', 'floor_', 'ceiling_', 'furn_'] as const
 const modelUsers = new Map<string, number>()
 const pendingRelease = new Map<string, ReturnType<typeof setTimeout>>()
 
@@ -49,27 +51,28 @@ function useModelLifetime(url: string, source: Object3D): void {
   }, [url, source])
 }
 
-/** The generated `scene.glb`: lighting is baked into vertex colours, so it renders unlit and matches the WebView. */
-export function BakedModel({ url, showCeilings }: BakedModelProps) {
+/** The generated `scene.glb`: PBR materials as authored, lit and shadowed by the scene lights like the WebView. */
+export function SceneModel({ url, showCeilings }: SceneModelProps) {
   const { scene } = useGLTF(url)
   const model = useMemo(() => {
     const clone = scene.clone(true)
     clone.traverse((node) => {
       if (!(node instanceof Mesh)) return
-      const glass = node.name.startsWith('glass_')
-      node.material = new MeshBasicMaterial({ vertexColors: true, transparent: glass, opacity: glass ? GLASS_OPACITY : 1, depthWrite: !glass })
-      if (node.name.startsWith('pick_')) node.visible = false
+      if (node.name.startsWith('pick_')) {
+        node.visible = false
+      } else if (node.name.startsWith('glass_')) {
+        const glass = node.material as MeshStandardMaterial
+        Object.assign(glass, { transparent: true, opacity: GLASS_OPACITY, depthWrite: false, roughness: GLASS_ROUGHNESS })
+        node.castShadow = false
+        node.receiveShadow = false
+      } else if (SHADOWED_PREFIXES.some((prefix) => node.name.startsWith(prefix))) {
+        node.castShadow = true
+        node.receiveShadow = true
+      }
     })
     return clone
   }, [scene])
 
-  useEffect(
-    () => () =>
-      model.traverse((node) => {
-        if (node instanceof Mesh) (node.material as Material).dispose()
-      }),
-    [model],
-  )
   useModelLifetime(url, scene)
   useEffect(() => {
     model.traverse((node) => {

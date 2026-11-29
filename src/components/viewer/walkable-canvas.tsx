@@ -1,7 +1,10 @@
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { ACESFilmicToneMapping } from 'three'
+import { useLightingSpec } from '../../hooks/use-lighting-spec'
 import { WebGLError } from '../../lib/viewer-errors'
+import { useSceneStore } from '../../store/scene-store'
+import { AmbientOcclusion } from './ambient-occlusion'
 import { CameraRig } from './camera-rig'
 import { TowerScene } from './tower-scene'
 
@@ -24,9 +27,11 @@ function ContextWatcher({ onContextLost }: WalkableCanvasProps) {
 }
 
 export function WalkableCanvas({ onContextLost }: WalkableCanvasProps) {
+  const spec = useLightingSpec()
+  const walking = useSceneStore((state) => state.cameraMode === 'WALK' || state.cameraMode === 'TOUR')
   return (
     <Canvas
-      shadows={false}
+      shadows
       dpr={[1, 2]}
       camera={{ position: [32, 15, 36], fov: 38, near: 0.1, far: 1200 }}
       gl={{ toneMapping: ACESFilmicToneMapping, antialias: true }}
@@ -34,6 +39,7 @@ export function WalkableCanvas({ onContextLost }: WalkableCanvasProps) {
       <ContextWatcher onContextLost={onContextLost} />
       <CameraRig />
       <TowerScene />
+      {walking && spec?.ao.enabled && <AmbientOcclusion spec={spec.ao} />}
     </Canvas>
   )
 }
