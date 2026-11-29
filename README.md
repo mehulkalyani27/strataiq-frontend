@@ -33,3 +33,11 @@ Demo mode: when the backend `/health` check fails, the nav shows "Demo mode" and
 The staging inspector also shows the multi-persona design summary (per-persona score, guardrail self-corrections, critic score), a data-lineage SHA-256 badge and a link to the MLflow run (`VITE_MLFLOW_BASE_URL`, default `http://localhost:5000`). These come from `ai_design_audit` in the patch contract; the human approval gate still controls publishing.
 
 Bundle and manifest URLs come from `VITE_CDN_BASE_URL`, which now points at the backend's local storage route (`http://localhost:8080/storage`); swap it for a CDN origin when a cloud storage provider exists.
+
+## Towers in the UI
+
+The tower store (`store/tower-store.ts`) has two interchangeable backends. **Demo mode** (no backend, or no `VITE_TOWER_ID`) builds a 12-floor tower in the browser with the same manifest builder as the Rust backend (`engine/tower-layout.ts`, checked byte-for-byte against the backend's fixture). **Live mode** (backend healthy and `VITE_TOWER_ID` set, or a tower created in the portal while live) loads `building_manifest.json` and each template manifest, and polls while floors are processing. Set `VITE_TENANT_ID` to a tenant that exists in the database.
+
+- **Portal**: the floor stack lists every floor with its derived elevation and unit codes; "+" adds a floor, the upload panel picks the scope (single floor, typical range, full 3D), floors, label, design vibe, and optionally the overall length for unitless drawings. Floors can be added in any order; the others do not move.
+- **Showcase**: floors stack at their true elevations over a site grid; orbit, walk (wall-collider sliding, doorways walkable, spawn per floor), guided tour per floor, and a 2D floorplate fallback. Geometry is built once per template and shared by every floor that uses it. A single uploaded floor is immediately playable.
+- **HITL staging**: the alignment adjuster overlays the reference floor as a ghost; drag, type or nudge the offset, or reset to auto. Nudging never re-bakes.

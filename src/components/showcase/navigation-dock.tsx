@@ -1,5 +1,6 @@
 import { Footprints, LayoutGrid, Orbit, Route } from 'lucide-react'
-import { FLOOR_COUNT } from '../../data/demo-residence'
+import { useTowerStore } from '../../store/tower-store'
+import { FloorSelector } from '../ui/floor-selector'
 import { translate, type StringKey } from '../../i18n/strings'
 import { usePreferencesStore } from '../../store/preferences-store'
 import { useSceneStore } from '../../store/scene-store'
@@ -15,10 +16,9 @@ const MODES: readonly { mode: CameraMode; key: StringKey; Icon: typeof Orbit }[]
 export function NavigationDock() {
   const locale = usePreferencesStore((state) => state.locale)
   const cameraMode = useSceneStore((state) => state.cameraMode)
-  const activeFloor = useSceneStore((state) => state.activeFloor)
   const tourLabel = useSceneStore((state) => state.tourLabel)
   const setCameraMode = useSceneStore((state) => state.setCameraMode)
-  const setActiveFloor = useSceneStore((state) => state.setActiveFloor)
+  const hasPlayableFloor = useTowerStore((state) => state.building?.slots.some((slot) => slot.status === 'READY') ?? false)
 
   return (
     <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-4">
@@ -34,8 +34,9 @@ export function NavigationDock() {
             key={mode}
             type="button"
             aria-pressed={cameraMode === mode}
+            disabled={!hasPlayableFloor && mode !== 'ORBIT'}
             onClick={() => setCameraMode(mode)}
-            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-all duration-300 sm:px-4 ${
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-all duration-300 disabled:opacity-40 sm:px-4 ${
               cameraMode === mode ? 'bg-ink text-paper' : 'text-stone hover:text-ink'
             }`}
           >
@@ -44,21 +45,7 @@ export function NavigationDock() {
           </button>
         ))}
         <span className="mx-1 h-6 w-px bg-hairline" />
-        <div className="flex items-center gap-0.5" role="group" aria-label={translate('floor', locale)}>
-          {Array.from({ length: FLOOR_COUNT }, (_, floor) => (
-            <button
-              key={floor}
-              type="button"
-              aria-pressed={activeFloor === floor}
-              onClick={() => setActiveFloor(floor)}
-              className={`numeric h-9 w-9 rounded-full text-sm transition-colors duration-300 ${
-                activeFloor === floor ? 'bg-brass text-paper' : 'text-stone hover:text-ink'
-              }`}
-            >
-              {floor + 1}
-            </button>
-          ))}
-        </div>
+        <FloorSelector onlyReady />
       </nav>
     </div>
   )

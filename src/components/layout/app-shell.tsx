@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { useTowerStore } from '../../store/tower-store'
 import { DEMO_SLUG } from '../../data/demo-residence'
 import { useBackendHealth, type BackendStatus } from '../../hooks/use-backend-health'
 import { ErrorBoundary } from './error-boundary'
@@ -15,8 +17,7 @@ const STATUS_COPY: Record<BackendStatus, { label: string; dot: string }> = {
   demo: { label: 'Demo mode', dot: 'bg-brass' },
 }
 
-function StatusIndicator() {
-  const status = useBackendHealth()
+function StatusIndicator({ status }: { status: BackendStatus }) {
   const { label, dot } = STATUS_COPY[status]
   return (
     <span className="eyebrow flex items-center gap-2" title="Backend health">
@@ -27,6 +28,10 @@ function StatusIndicator() {
 }
 
 export function AppShell() {
+  const status = useBackendHealth()
+  useEffect(() => {
+    if (status !== 'checking') void useTowerStore.getState().ensureLoaded(status === 'live')
+  }, [status])
   return (
     <div className="min-h-screen">
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-4">
@@ -53,7 +58,7 @@ export function AppShell() {
             ))}
           </ul>
           <div className="hidden md:block">
-            <StatusIndicator />
+            <StatusIndicator status={status} />
           </div>
         </nav>
       </header>

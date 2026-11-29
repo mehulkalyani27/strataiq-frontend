@@ -1,5 +1,7 @@
 import { ArrowLeft, MessageCircle } from 'lucide-react'
-import { DEFAULT_ADVISOR_WHATSAPP, DEMO_LISTINGS } from '../../data/demo-residence'
+import { DEFAULT_ADVISOR_WHATSAPP } from '../../data/demo-residence'
+import { useListings } from '../../hooks/use-listings'
+import { useTowerStore } from '../../store/tower-store'
 import { formatArea, formatPrice } from '../../lib/format'
 import { translate } from '../../i18n/strings'
 import { usePreferencesStore } from '../../store/preferences-store'
@@ -17,7 +19,8 @@ function ResidencesList() {
   const locale = usePreferencesStore((state) => state.locale)
   const currency = usePreferencesStore((state) => state.currency)
   const statuses = useSceneStore((state) => state.unitStatuses)
-  const activeFloor = useSceneStore((state) => state.activeFloor)
+  const activeFloor = useTowerStore((state) => state.activeFloor)
+  const listings = useListings()
   const selectUnit = useSceneStore((state) => state.selectUnit)
   const hoverUnit = useSceneStore((state) => state.hoverUnit)
 
@@ -31,7 +34,7 @@ function ResidencesList() {
         </span>
       </header>
       <ul className="max-h-[48vh] overflow-y-auto px-3 pb-4">
-        {DEMO_LISTINGS.map((listing) => (
+        {listings.filter((listing) => listing.floor === activeFloor).map((listing) => (
           <li key={listing.id}>
             <button
               type="button"
@@ -39,7 +42,7 @@ function ResidencesList() {
               onMouseEnter={() => hoverUnit(listing.id)}
               onMouseLeave={() => hoverUnit(null)}
               className={`flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-start transition-colors hover:bg-ink/5 ${
-                listing.floor === activeFloor ? '' : 'opacity-60'
+                ''
               }`}
             >
               <span>
@@ -64,7 +67,8 @@ function ResidenceDetail({ unitId, broker, projectName }: { unitId: string; brok
   const statuses = useSceneStore((state) => state.unitStatuses)
   const selectUnit = useSceneStore((state) => state.selectUnit)
   const setUnitStatus = useSceneStore((state) => state.setUnitStatus)
-  const listing = DEMO_LISTINGS.find((item) => item.id === unitId)
+  const listings = useListings()
+  const listing = listings.find((item) => item.id === unitId)
   if (!listing) return null
 
   const status = statuses[listing.id] ?? listing.status

@@ -189,3 +189,137 @@ export type CameraWaypoint = z.infer<typeof cameraWaypointSchema>
 export type PersonaAuditSummary = z.infer<typeof personaAuditSummarySchema>
 export type AiDesignAudit = z.infer<typeof aiDesignAuditSchema>
 export type HitlOverridePatch = z.infer<typeof hitlOverridePatchSchema>
+
+export const FLOOR_SCOPES = ['SINGLE_FLOOR', 'TYPICAL_FLOOR_RANGE', 'FULL_BUILDING_3D'] as const
+export const floorScopeSchema = z.enum(FLOOR_SCOPES)
+
+export const alignmentSchema = z.object({
+  offset_xy: point2Schema,
+  method: z.enum(['REFERENCE', 'CORE_CENTROID', 'WALL_GRID_VOTE', 'BBOX_CENTER', 'MANUAL']),
+  confidence: z.number().min(0).max(1),
+})
+
+export const scaleInfoSchema = z.object({
+  factor_to_m: z.number().positive(),
+  method: z.enum(['HEADER', 'INFERRED', 'USER_LENGTH', 'ASSUMED']),
+  confidence: z.number().min(0).max(1),
+  needs_confirmation: z.boolean(),
+})
+
+export const templateWallSchema = z.object({
+  start: point2Schema,
+  end: point2Schema,
+  thickness: z.number(),
+  height: z.number(),
+})
+
+export const openingSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['DOOR', 'WINDOW']),
+  position: point2Schema,
+  width: z.number(),
+})
+
+export const unitShellSchema = z.object({
+  local_id: z.string(),
+  name: z.string(),
+  polygon: z.array(point2Schema),
+  centroid: point2Schema,
+  area_sqm: z.number(),
+  synthetic: z.boolean(),
+  room_ids: z.array(z.string()),
+})
+
+export const tourStopSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  position_xyz: vec3TupleSchema,
+  look_at_xyz: vec3TupleSchema,
+})
+
+export const templateManifestSchema = z.object({
+  version: z.string(),
+  template_id: z.string(),
+  datum_source: z.string(),
+  source_origin_xy: point2Schema,
+  bbox_center_xy: point2Schema,
+  core_centroid_xy: point2Schema.nullable(),
+  spawn: z.object({ position: vec3Schema, yaw_degrees: z.number() }),
+  bounds: z.object({ min: vec3Schema, max: vec3Schema }),
+  rooms: z.array(roomSchema),
+  walls: z.array(templateWallSchema),
+  wall_colliders: z.array(wallColliderSchema),
+  openings: z.array(openingSchema),
+  unit_shells: z.array(unitShellSchema),
+  tour: z.array(tourStopSchema),
+  scale: scaleInfoSchema,
+  alignment: alignmentSchema,
+  playable_fallbacks: z.array(z.string()),
+  design_vibe: z.string().nullable(),
+  bake: z.object({ status: z.string(), input_sha256: z.string(), ceiling_height_m: z.number() }),
+  assets: z.record(z.string(), z.string().nullable()),
+})
+
+export const slotStatusSchema = z.enum(['EMPTY', 'PROCESSING', 'READY', 'FAILED'])
+
+export const manifestSlotSchema = z.object({
+  floor_number: z.number().int().positive(),
+  label: z.string(),
+  status: slotStatusSchema,
+  template_id: z.string().nullable(),
+  z_elevation_m: z.number(),
+  floor_height_m: z.number(),
+  ceiling_height_m: z.number(),
+  alignment_offset_xy: point2Schema,
+  alignment_source: z.enum(['AUTO', 'MANUAL']),
+  unit_prefix: z.string(),
+  units: z.array(z.object({ unit_code: z.string(), local_unit_id: z.string(), pick_shell_id: z.string() })),
+})
+
+export const buildingManifestSchema = z.object({
+  version: z.string(),
+  coordinate_system: z.literal('Y_UP_METERS'),
+  generated_at_utc: z.string(),
+  tower: z.object({
+    id: z.string(),
+    name: z.string(),
+    total_floors: z.number().int().positive(),
+    default_floor_height_m: z.number(),
+    unit_prefix: z.string(),
+  }),
+  total_height_m: z.number(),
+  templates: z.array(
+    z.object({
+      id: z.string(),
+      version: z.string(),
+      label: z.string(),
+      status: z.string(),
+      bake_status: z.string(),
+      manifest_path: z.string().nullable(),
+      floors: z.array(z.number().int()),
+    }),
+  ),
+  slots: z.array(manifestSlotSchema),
+})
+
+export const towerCreatedSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  total_floors: z.number(),
+  default_floor_height_m: z.number(),
+  unit_prefix: z.string(),
+})
+
+export const uploadAcceptedSchema = z.object({
+  template_id: z.string(),
+  status: z.string(),
+  floor_start: z.number(),
+  floor_end: z.number(),
+})
+
+export type FloorScope = z.infer<typeof floorScopeSchema>
+export type TemplateManifest = z.infer<typeof templateManifestSchema>
+export type BuildingManifest = z.infer<typeof buildingManifestSchema>
+export type ManifestSlot = z.infer<typeof manifestSlotSchema>
+export type UnitShell = z.infer<typeof unitShellSchema>
+export type TemplateAlignment = z.infer<typeof alignmentSchema>

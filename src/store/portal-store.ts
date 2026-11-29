@@ -14,6 +14,7 @@ interface PortalState {
 
 interface PortalActions {
   runDemoPipeline: (label: string) => void
+  setJob: (stage: PipelineStage | null, label: string | null) => void
   setLifecycle: (slug: string, lifecycle: ProjectLifecycle) => void
 }
 
@@ -29,6 +30,10 @@ export const usePortalStore = create<PortalState & PortalActions>((set) => ({
     pipelineTimers = PIPELINE_SEQUENCE.map((stage, index) =>
       setTimeout(() => set({ jobStage: stage }), (index + 1) * STAGE_DURATION_MS),
     )
+  },
+  setJob: (stage, label) => {
+    pipelineTimers.forEach(clearTimeout)
+    set({ jobStage: stage, jobLabel: label })
   },
   setLifecycle: (slug, lifecycle) =>
     set((state) => ({
