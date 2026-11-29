@@ -30,7 +30,7 @@ export function AppShell() {
   }, [health.status])
 
   const navItems = [
-    { to: '/', label: 'Atelier Portal', end: true },
+    { to: '/', label: 'Portal', end: true },
     ...(towerId
       ? [
           { to: `/staging/${towerId}`, label: 'HITL Staging', end: false },
@@ -44,8 +44,8 @@ export function AppShell() {
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-3 px-4 pt-4">
         <nav className="glass pointer-events-auto flex w-full max-w-5xl items-center justify-between rounded-full py-2 pl-6 pr-5">
           <NavLink to="/" className="flex items-baseline gap-2">
-            <span className="font-display text-2xl font-light tracking-tight">StrataIQ</span>
-            <span className="eyebrow hidden sm:inline">Atelier</span>
+            <span className="aurora-text font-display text-2xl font-semibold tracking-tight">StrataIQ</span>
+            <span className="eyebrow hidden sm:inline">3D studio</span>
           </NavLink>
           <ul className="flex items-center gap-1">
             {navItems.map((item) => (

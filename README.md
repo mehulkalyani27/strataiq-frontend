@@ -57,3 +57,7 @@ The tower store (`store/tower-store.ts`) loads `building_manifest.json`, every R
 ## Spec inspector and WebView preview
 
 Ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` (unlit, baked vertex colours) into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
+
+## Portal design
+
+The portal is pure white with an animated, colourful type system (`animated-heading`, `.aurora-text`, `.btn-aurora` in `src/index.css`). Its hero is a real-time React Three Fiber render (`components/portal/hero-render.tsx`: a parametric glass tower that builds, twists and is swept by a scan band); if WebGL is unavailable it shows an error panel instead. Below it, the drawing drop zone (`.dxf`/`.dwg`) sits beside the configuration panel (Tower, Building, Floor, style and scale). One submit creates the tower when needed, then uploads. A chat panel for describing the showcase's purpose and styling is planned but not built.

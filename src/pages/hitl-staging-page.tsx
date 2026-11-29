@@ -86,7 +86,7 @@ function StagingWorkbench({ slug }: { slug: string }) {
       {published && (
         <div className="glass slide-in absolute bottom-6 end-4 flex items-center gap-3 rounded-full px-5 py-3 text-sm">
           <span>Published ({published}).</span>
-          <Link to={`/showcase/${slug}`} className="flex items-center gap-1 font-medium text-brass">
+          <Link to={`/showcase/${slug}`} className="flex items-center gap-1 font-medium text-accent">
             View showcase <ArrowUpRight size={14} />
           </Link>
         </div>

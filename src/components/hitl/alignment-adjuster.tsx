@@ -80,7 +80,7 @@ export function AlignmentAdjuster() {
                 const next: [number, number] = index === 0 ? [Number(event.target.value), offset[1]] : [offset[0], Number(event.target.value)]
                 commit(next)
               }}
-              className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm outline-none focus:border-brass"
+              className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm outline-none focus:border-accent"
             />
           </label>
         ))}
@@ -107,7 +107,7 @@ export function AlignmentAdjuster() {
         <Button variant="ghost" onClick={() => void patchFloor(floor.slot.floor_number, { reset_alignment: true })}>Reset to auto</Button>
       </div>
       {floor.template.scale.needs_confirmation && (
-        <p className="mt-2 rounded-xl border border-brass/40 bg-brass/10 p-2 text-xs">Scale is a best guess. Re-upload this floor with the overall building length to confirm it.</p>
+        <p className="mt-2 rounded-xl border border-accent/40 bg-accent/10 p-2 text-xs">Scale is a best guess. Re-upload this floor with the overall building length to confirm it.</p>
       )}
     </section>
   )

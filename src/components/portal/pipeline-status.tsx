@@ -2,11 +2,11 @@ import { Check } from 'lucide-react'
 import type { PipelineStage } from '../../types/contracts'
 
 const DISPLAY_STAGES: readonly { stage: PipelineStage; label: string; detail: string }[] = [
-  { stage: 'PARSING', label: 'Parsing', detail: 'Drawings & BIM' },
-  { stage: 'RECONSTRUCTING', label: 'Reconstructing', detail: 'Walls, rooms, units' },
-  { stage: 'BAKING', label: 'Baking', detail: 'Cycles lightmaps' },
-  { stage: 'COMPRESSING', label: 'Compressing', detail: 'Meshopt + KTX2' },
-  { stage: 'READY', label: 'Ready', detail: 'Showcase bundle' },
+  { stage: 'PARSING', label: 'Parsing', detail: 'Drawing pre-flight' },
+  { stage: 'RECONSTRUCTING', label: 'Reconstructing', detail: 'AI design personas' },
+  { stage: 'BAKING', label: 'Baking', detail: 'Blender Cycles bake' },
+  { stage: 'COMPRESSING', label: 'Compressing', detail: 'Packaging' },
+  { stage: 'READY', label: 'Ready', detail: 'Walkable showcase' },
 ]
 
 interface PipelineStatusProps {
@@ -22,7 +22,7 @@ export function PipelineStatus({ stage }: PipelineStatusProps) {
     <div>
       <div className="h-px w-full bg-hairline">
         <div
-          className="h-px bg-brass transition-all duration-1000 ease-out"
+          className="h-px bg-accent transition-all duration-1000 ease-out"
           style={{ width: `${Math.round(progress * 100)}%` }}
         />
       </div>
@@ -37,7 +37,7 @@ export function PipelineStatus({ stage }: PipelineStatusProps) {
                   done
                     ? 'border-patina bg-patina text-paper'
                     : active
-                      ? 'live-dot border-brass bg-brass/10 text-brass'
+                      ? 'live-dot border-accent bg-accent/10 text-accent'
                       : 'border-hairline text-stone/60'
                 }`}
               >

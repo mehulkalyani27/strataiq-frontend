@@ -103,7 +103,7 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
                 step={0.5}
                 value={axis.value}
                 onChange={(event) => axis.set(Number(event.target.value))}
-                className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm outline-none focus:border-brass"
+                className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm outline-none focus:border-accent"
               />
             </label>
           ))}

@@ -17,7 +17,7 @@ export function TowerGate({ children }: { children: ReactNode }) {
         <div className="glass max-w-md rounded-3xl p-8 text-center">
           <h2 className="font-display text-3xl font-light">No tower yet</h2>
           <p className="mt-3 text-stone">Create your first tower in the portal to open it here.</p>
-          <Link to="/" className="mt-6 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-brass">
+          <Link to="/" className="mt-6 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-accent">
             Go to the portal
           </Link>
         </div>

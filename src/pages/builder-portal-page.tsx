@@ -1,80 +1,68 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { KpiStrip } from '../components/portal/kpi-strip'
+import { AnimatedHeading } from '../components/ui/animated-heading'
+import { BuildForm } from '../components/portal/build-form'
+import { HeroRender } from '../components/portal/hero-render'
 import { PipelineStatus } from '../components/portal/pipeline-status'
 import { TowerFloorStack } from '../components/portal/tower-floor-stack'
-import { UploadDropzone } from '../components/portal/upload-dropzone'
-import { useListings } from '../hooks/use-listings'
 import { usePortalStore } from '../store/portal-store'
 import { useTowerStore } from '../store/tower-store'
+
+const HEADING = [
+  { text: 'Drop a drawing.' },
+  { text: 'Walk the 3D render.', aurora: true },
+] as const
 
 export function BuilderPortalPage() {
   const jobStage = usePortalStore((state) => state.jobStage)
   const jobLabel = usePortalStore((state) => state.jobLabel)
   const building = useTowerStore((state) => state.building)
-  const busy = useTowerStore((state) => state.busy)
-  const uploadFloor = useTowerStore((state) => state.uploadFloor)
-  const units = useTowerStore((state) => state.units)
-  const listings = useListings()
+  const status = useTowerStore((state) => state.status)
   const [selectedFloor, setSelectedFloor] = useState(1)
 
-  const totalFloors = building?.tower.total_floors ?? 1
-  const builtFloors = building?.slots.filter((slot) => slot.status === 'READY').length ?? 0
   const pipelineBusy = jobStage !== null && jobStage !== 'READY' && jobStage !== 'FAILED'
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-24 pt-32 sm:px-8">
-      <header className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-        <div className="rise">
-          <p className="eyebrow">Atelier Portal</p>
-          <h1 className="mt-4 font-display text-5xl font-light leading-[1.02] tracking-tight sm:text-7xl">
-            One floor in.
-            <br />
-            <em className="font-light italic text-brass">Walk</em> it today.
-          </h1>
+    <div className="mx-auto max-w-6xl px-5 pb-24 pt-28 sm:px-8">
+      <header className="grid items-center gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <p className="eyebrow rise flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-azure to-magenta" />
+            3D architectural showcases
+          </p>
+          <AnimatedHeading lines={HEADING} className="mt-5 font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl" />
+          <p className="rise mt-6 max-w-md text-lg leading-relaxed text-stone" style={{ '--i': 6 } as React.CSSProperties}>
+            Upload a floor plan and StrataIQ builds a lit, walkable 3D model plus a standalone web showcase you can share.
+          </p>
+          <ul className="rise mt-8 flex flex-wrap gap-2" style={{ '--i': 8 } as React.CSSProperties}>
+            {['DXF / DWG in', 'AI-designed interiors', 'Cycles-baked lighting', 'Walkable WebView out'].map((item) => (
+              <li key={item} className="eyebrow rounded-full border border-ink/10 bg-white px-3 py-1.5">
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="rise max-w-md text-lg leading-relaxed text-stone" style={{ '--i': 2 } as React.CSSProperties}>
-          Upload a single floor plan and walk it straight away. Add typical floors, the penthouse and the lobby whenever
-          they are ready; each one lands at its true height without touching the others.
-        </p>
+        <HeroRender className="h-[26rem] w-full sm:h-[34rem]" />
       </header>
 
-      <section className="mt-14">
-        <KpiStrip
-          items={[
-            { label: 'Floors playable', value: `${builtFloors}/${totalFloors}`, note: building?.tower.name ?? '' },
-            { label: 'Tower height', value: `${(building?.total_height_m ?? 0).toFixed(0)} m`, note: 'From per-floor heights' },
-            { label: 'Units in manifest', value: String(listings.length), note: 'One record per unit' },
-            { label: 'Inventory records', value: String(units.length), note: 'From the inventory API' },
-          ]}
-        />
+      <section className="mt-6">
+        <BuildForm disabled={pipelineBusy || status === 'loading' || status === 'error'} selectedFloor={selectedFloor} />
       </section>
 
-      <section className="mt-12 grid gap-6 lg:grid-cols-[1.05fr_1fr]">
-        <div className="space-y-6">
-          <div className="rise" style={{ '--i': 3 } as React.CSSProperties}>
-            <UploadDropzone
-              key={selectedFloor}
-              totalFloors={totalFloors}
-              defaultFloor={selectedFloor}
-              disabled={pipelineBusy || busy || !building}
-              onSubmit={(form) => void uploadFloor(form)}
-            />
+      <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+        <div className="glass rise rounded-3xl p-6 sm:p-8" style={{ '--i': 5 } as React.CSSProperties}>
+          <p className="eyebrow">Studio pipeline</p>
+          <h3 className="mt-1 font-display text-2xl font-semibold tracking-tight">{jobLabel ?? 'Awaiting a drawing'}</h3>
+          <div className="mt-6">
+            <PipelineStatus stage={jobStage} />
           </div>
-          <div className="glass rise rounded-3xl p-6" style={{ '--i': 4 } as React.CSSProperties}>
-            <p className="eyebrow">Studio pipeline</p>
-            <h3 className="mt-1 font-display text-2xl font-light">{jobLabel ?? 'Awaiting a drawing'}</h3>
-            <div className="mt-6">
-              <PipelineStatus stage={jobStage} />
-            </div>
-            {jobStage === 'READY' && (
-              <Link to={`/showcase/${building?.tower.id}`} className="mt-6 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-brass">
-                Walk it now →
-              </Link>
-            )}
-          </div>
+          {jobStage === 'READY' && building && (
+            <Link to={`/showcase/${building.tower.id}`} className="btn-aurora mt-6 inline-flex rounded-full px-5 py-2.5 text-sm font-medium">
+              Walk it now →
+            </Link>
+          )}
         </div>
-        <div className="rise" style={{ '--i': 3 } as React.CSSProperties}>
+        <div className="rise" style={{ '--i': 6 } as React.CSSProperties}>
           <TowerFloorStack selectedFloor={selectedFloor} onSelectFloor={setSelectedFloor} />
         </div>
       </section>

@@ -4,7 +4,7 @@ import type { UnitStatus } from '../../types/contracts'
 
 const STATUS_STYLE: Record<UnitStatus, { dot: string; key: StringKey }> = {
   AVAILABLE: { dot: 'bg-patina', key: 'available' },
-  RESERVED: { dot: 'bg-brass', key: 'reserved' },
+  RESERVED: { dot: 'bg-accent', key: 'reserved' },
   SOLD: { dot: 'bg-terracotta', key: 'sold' },
   UNAVAILABLE: { dot: 'bg-stone', key: 'unavailable' },
   SUPERSEDED: { dot: 'bg-stone', key: 'superseded' },

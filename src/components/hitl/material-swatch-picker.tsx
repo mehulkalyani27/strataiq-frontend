@@ -29,7 +29,7 @@ export function MaterialSwatchPicker({ title, swatches, selectedId, onSelect }: 
             aria-pressed={swatch.id === selectedId}
             onClick={() => onSelect(swatch.id)}
             className={`relative h-12 w-12 rounded-xl transition-all duration-300 hover:-translate-y-0.5 ${
-              swatch.id === selectedId ? 'ring-2 ring-brass ring-offset-2 ring-offset-paper' : 'ring-1 ring-ink/15'
+              swatch.id === selectedId ? 'ring-2 ring-accent ring-offset-2 ring-offset-paper' : 'ring-1 ring-ink/15'
             }`}
             style={{
               background: `linear-gradient(135deg, rgb(255 255 255 / 0.35), transparent 55%), ${swatch.color}`,

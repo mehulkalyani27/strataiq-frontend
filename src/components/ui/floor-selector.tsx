@@ -5,7 +5,7 @@ import type { ManifestSlot } from '../../types/contracts'
 
 const STATUS_DOT: Record<ManifestSlot['status'], string> = {
   READY: 'bg-patina',
-  PROCESSING: 'bg-brass live-dot',
+  PROCESSING: 'bg-accent live-dot',
   FAILED: 'bg-terracotta',
   EMPTY: 'bg-stone/40',
 }
@@ -39,7 +39,7 @@ export function FloorSelector({ onlyReady = false, placement = 'above' }: FloorS
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="numeric min-w-[6.5rem] rounded-full bg-brass px-3 py-1.5 text-sm text-paper"
+        className="numeric min-w-[6.5rem] rounded-full bg-accent px-3 py-1.5 text-sm text-paper"
       >
         {current?.label ?? `Floor ${activeFloor}`}
       </button>
