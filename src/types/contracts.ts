@@ -226,7 +226,6 @@ export const unitShellSchema = z.object({
   polygon: z.array(point2Schema),
   centroid: point2Schema,
   area_sqm: z.number(),
-  synthetic: z.boolean(),
   room_ids: z.array(z.string()),
 })
 
@@ -254,7 +253,6 @@ export const templateManifestSchema = z.object({
   tour: z.array(tourStopSchema),
   scale: scaleInfoSchema,
   alignment: alignmentSchema,
-  playable_fallbacks: z.array(z.string()),
   design_vibe: z.string().nullable(),
   bake: z.object({ status: z.string(), input_sha256: z.string(), ceiling_height_m: z.number() }),
   assets: z.record(z.string(), z.string().nullable()),
@@ -295,6 +293,7 @@ export const buildingManifestSchema = z.object({
       label: z.string(),
       status: z.string(),
       bake_status: z.string(),
+      error: z.string().nullable().optional(),
       manifest_path: z.string().nullable(),
       floors: z.array(z.number().int()),
     }),

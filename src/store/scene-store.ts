@@ -1,7 +1,6 @@
 import { create } from 'zustand'
-import { DEMO_AI_PATCH } from '../data/demo-residence'
-import type { HitlOverridePatch, LightingRig, UnitStatus } from '../types/contracts'
-import { DEFAULT_LIGHTING_RIG, type CameraMode } from '../types/scene'
+import type { HitlOverridePatch, LightingRig } from '../types/contracts'
+import { DEFAULT_LIGHTING_RIG, EMPTY_HITL_PATCH, type CameraMode } from '../types/scene'
 
 const SPAWN_WAYPOINT_ID = 'spawn'
 
@@ -13,14 +12,12 @@ interface SceneState {
   stagedAssetsVisible: boolean
   walkTarget: [number, number] | null
   tourLabel: string | null
-  unitStatuses: Readonly<Record<string, UnitStatus>>
 }
 
 interface SceneActions {
   selectUnit: (unitId: string | null) => void
   hoverUnit: (unitId: string | null) => void
   setCameraMode: (mode: CameraMode) => void
-  loadHitlPatch: (patch: HitlOverridePatch) => void
   patchLightingRig: (patch: Partial<LightingRig>) => void
   applyLightingRig: (rig: LightingRig) => void
   bindMaterial: (semanticPath: string, surfaceClass: string, presetId: string) => void
@@ -29,22 +26,19 @@ interface SceneActions {
   setWalkTarget: (target: [number, number] | null) => void
   setTourLabel: (label: string | null) => void
   setAiApproved: (approved: boolean) => void
-  setUnitStatus: (unitId: string, status: UnitStatus) => void
 }
 
 export const useSceneStore = create<SceneState & SceneActions>((set) => ({
   selectedUnitId: null,
   hoveredUnitId: null,
   cameraMode: 'ORBIT',
-  hitlPatch: DEMO_AI_PATCH,
+  hitlPatch: EMPTY_HITL_PATCH,
   stagedAssetsVisible: true,
   walkTarget: null,
   tourLabel: null,
-  unitStatuses: {},
   selectUnit: (unitId) => set({ selectedUnitId: unitId }),
   hoverUnit: (unitId) => set({ hoveredUnitId: unitId }),
   setCameraMode: (mode) => set({ cameraMode: mode }),
-  loadHitlPatch: (patch) => set({ hitlPatch: patch }),
   patchLightingRig: (patch) =>
     set((state) => ({
       hitlPatch: {
@@ -88,8 +82,6 @@ export const useSceneStore = create<SceneState & SceneActions>((set) => ({
         ? { ...state.hitlPatch, ai_design_audit: { ...state.hitlPatch.ai_design_audit, human_approved: approved } }
         : state.hitlPatch,
     })),
-  setUnitStatus: (unitId, status) =>
-    set((state) => ({ unitStatuses: { ...state.unitStatuses, [unitId]: status } })),
 }))
 
 export const selectNeedsAiApproval = (state: SceneState): boolean =>

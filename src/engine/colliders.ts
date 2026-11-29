@@ -1,6 +1,7 @@
 export type WallSegment = readonly [number, number, number, number]
 
 export const PLAYER_RADIUS_M = 0.35
+export const EYE_HEIGHT_M = 1.6
 const WALL_HALF_THICKNESS_M = 0.1
 const SLIDE_PASSES = 3
 

@@ -1,4 +1,4 @@
-import { FileUp, Sparkles } from 'lucide-react'
+import { FileUp } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 import type { FloorUploadInput } from '../../api/towers-api'
 import type { FloorScope } from '../../types/contracts'
@@ -178,11 +178,8 @@ export function UploadDropzone({ totalFloors, defaultFloor, disabled, onSubmit }
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button disabled={disabled || rangeInvalid || scope === 'FULL_BUILDING_3D'} onClick={submit}>
+        <Button disabled={disabled || !file || rangeInvalid || scope === 'FULL_BUILDING_3D'} onClick={submit}>
           Add to tower
-        </Button>
-        <Button variant="secondary" disabled={disabled || rangeInvalid || scope === 'FULL_BUILDING_3D'} onClick={() => { setFile(null); submit() }}>
-          <Sparkles size={15} /> Use demo floor
         </Button>
       </div>
     </div>

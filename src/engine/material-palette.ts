@@ -1,10 +1,26 @@
 import { Color } from 'three'
-import { MATERIAL_SWATCHES } from '../data/demo-residence'
-import type { HitlOverridePatch } from '../types/contracts'
+import type { HitlOverridePatch, LightingRig } from '../types/contracts'
 
-export const FLOOR_COLORS: Record<string, string> = Object.fromEntries(
-  MATERIAL_SWATCHES.floors.map((swatch) => [swatch.id, swatch.color]),
-)
+export const MATERIAL_SWATCHES = {
+  floors: [
+    { id: 'oak_engineered', label: 'Engineered Oak', color: '#b88a58' },
+    { id: 'polished_concrete', label: 'Polished Concrete', color: '#aaa59b' },
+    { id: 'vitrified_tile_beige', label: 'Beige Vitrified', color: '#d8c9ac' },
+  ],
+  walls: [
+    { id: 'matte_white_paint', label: 'Matte White', color: '#f1ede4' },
+    { id: 'warm_grey_plaster', label: 'Warm Grey Plaster', color: '#c9c1b2' },
+    { id: 'polished_concrete', label: 'Board-formed Concrete', color: '#9a968d' },
+  ],
+} as const
+
+export const LIGHTING_MOODS: readonly { id: string; label: string; rig: LightingRig }[] = [
+  { id: 'golden_hour', label: 'Golden Hour', rig: { hdri_preset: 'golden_hour', sun_elevation_deg: 32, sun_azimuth_deg: 235, room_light_kelvin: 3200, exposure: 1.1 } },
+  { id: 'clear_noon', label: 'Clear Noon', rig: { hdri_preset: 'clear_noon', sun_elevation_deg: 78, sun_azimuth_deg: 180, room_light_kelvin: 5600, exposure: 1 } },
+  { id: 'overcast_day', label: 'Soft Overcast', rig: { hdri_preset: 'overcast_day', sun_elevation_deg: 40, sun_azimuth_deg: 200, room_light_kelvin: 6500, exposure: 0.9 } },
+  { id: 'studio_soft', label: 'Studio', rig: { hdri_preset: 'studio_soft', sun_elevation_deg: 45, sun_azimuth_deg: 215, room_light_kelvin: 3500, exposure: 1 } },
+]
+
 export const WALL_COLORS: Record<string, string> = Object.fromEntries(
   MATERIAL_SWATCHES.walls.map((swatch) => [swatch.id, swatch.color]),
 )

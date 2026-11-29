@@ -1,5 +1,6 @@
 import { Rocket } from 'lucide-react'
-import { DEMO_AI_LIGHTING, LIGHTING_MOODS, MATERIAL_SWATCHES } from '../../data/demo-residence'
+import { LIGHTING_MOODS, MATERIAL_SWATCHES } from '../../engine/material-palette'
+import { useActiveFloor } from '../../hooks/use-active-floor'
 import { selectNeedsAiApproval, useSceneStore } from '../../store/scene-store'
 import { DEFAULT_LIGHTING_RIG, LIGHTING_RANGES } from '../../types/scene'
 import { Button } from '../ui/button'
@@ -17,14 +18,14 @@ const SECTION_TITLE = 'eyebrow mb-3'
 
 export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
   const patch = useSceneStore((state) => state.hitlPatch)
+  const floor = useActiveFloor()
   const needsApproval = useSceneStore(selectNeedsAiApproval)
   const stagedAssetsVisible = useSceneStore((state) => state.stagedAssetsVisible)
   const { patchLightingRig, applyLightingRig, bindMaterial, setSpawn, toggleStagedAssetsVisible } = useSceneStore.getState()
 
   const rig = patch.lighting_rig ?? DEFAULT_LIGHTING_RIG
   const boundPreset = (path: string) => patch.material_bindings.find((item) => item.anchor.semantic_path === path)?.preset_id
-  const spawn = patch.camera_waypoints.find((waypoint) => waypoint.id === 'spawn')
-  const [spawnX, spawnY, spawnZ] = spawn?.position_xyz ?? [0, 1.6, 17]
+  const spawnPosition = patch.camera_waypoints.find((waypoint) => waypoint.id === 'spawn')?.position_xyz ?? (floor ? ([floor.template.spawn.position.x, floor.template.spawn.position.y, floor.template.spawn.position.z] as const) : null)
 
   return (
     <div className="space-y-7 p-5">
@@ -76,9 +77,6 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
           <LabeledSlider label="Warmth" unit=" K" value={rig.room_light_kelvin} {...LIGHTING_RANGES.kelvin} onChange={(value) => patchLightingRig({ room_light_kelvin: value })} />
           <LabeledSlider label="Lightmap exposure" value={rig.exposure} {...LIGHTING_RANGES.exposure} onChange={(value) => patchLightingRig({ exposure: value })} />
         </div>
-        <button type="button" onClick={() => applyLightingRig(DEMO_AI_LIGHTING)} className="mt-3 text-xs text-stone underline-offset-4 hover:text-ink hover:underline">
-          Reset to AI suggestion
-        </button>
       </section>
 
       <section>
@@ -89,13 +87,14 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
         </label>
       </section>
 
+      {spawnPosition && (
       <section>
         <p className={SECTION_TITLE}>Spawn point</p>
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'X', value: spawnX, set: (value: number) => setSpawn([value, spawnY, spawnZ]) },
-            { label: 'Y', value: spawnY, set: (value: number) => setSpawn([spawnX, value, spawnZ]) },
-            { label: 'Z', value: spawnZ, set: (value: number) => setSpawn([spawnX, spawnY, value]) },
+            { label: 'X', value: spawnPosition[0], set: (value: number) => setSpawn([value, spawnPosition[1], spawnPosition[2]]) },
+            { label: 'Y', value: spawnPosition[1], set: (value: number) => setSpawn([spawnPosition[0], value, spawnPosition[2]]) },
+            { label: 'Z', value: spawnPosition[2], set: (value: number) => setSpawn([spawnPosition[0], spawnPosition[1], value]) },
           ].map((axis) => (
             <label key={axis.label} className="block">
               <span className="eyebrow">{axis.label}</span>
@@ -110,6 +109,7 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
           ))}
         </div>
       </section>
+      )}
 
       <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-hairline bg-paper/90 p-5 backdrop-blur">
         <Button className="w-full" disabled={needsApproval || publishing} onClick={onPublish}>

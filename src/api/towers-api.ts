@@ -1,4 +1,3 @@
-import { ENV } from '../config/env'
 import {
   buildingManifestSchema,
   templateManifestSchema,
@@ -7,8 +6,9 @@ import {
   type FloorScope,
   type TemplateManifest,
 } from '../types/contracts'
-import { ApiError } from './api-error'
-import { requestForm, requestJson } from './http-client'
+import { cdnUrl } from '../lib/bundle-assets'
+import { TemplateManifestError } from './api-error'
+import { fetchJson, requestForm, requestJson } from './http-client'
 
 export interface CreateTowerInput {
   name: string
@@ -59,8 +59,11 @@ export const towersApi = {
     return requestForm(`/towers/${encodeURIComponent(towerId)}/floor-uploads`, form, uploadAcceptedSchema)
   },
   fetchTemplateManifest: async (manifestPath: string): Promise<TemplateManifest> => {
-    const response = await fetch(`${ENV.CDN_BASE_URL}/${manifestPath}`)
-    if (!response.ok) throw new ApiError(response.status, manifestPath, 'template manifest unavailable')
-    return templateManifestSchema.parse(await response.json())
+    const url = cdnUrl(manifestPath)
+    try {
+      return await fetchJson(url, templateManifestSchema)
+    } catch (error) {
+      throw new TemplateManifestError(url, error)
+    }
   },
 }

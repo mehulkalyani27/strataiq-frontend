@@ -1,7 +1,9 @@
 import { Copy, Download, FileText, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { fetchText } from '../../api/http-client'
 import { Button } from '../ui/button'
+import { ErrorPanel } from '../ui/error-panel'
 
 interface DrawingSpecInspectorProps {
   url: string
@@ -32,19 +34,15 @@ function splitSections(markdown: string): Section[] {
 /** Read-only view of `drawing_spec.md`: exactly what pure code extracted, before any AI touched it. */
 export function DrawingSpecInspector({ url, title, onClose }: DrawingSpecInspectorProps) {
   const [markdown, setMarkdown] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return response.text()
-      })
+    fetchText(url, controller.signal)
       .then(setMarkdown)
       .catch((reason: unknown) => {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'unavailable')
+        if (!controller.signal.aborted) setError(reason)
       })
     return () => controller.abort()
   }, [url])
@@ -82,8 +80,8 @@ export function DrawingSpecInspector({ url, title, onClose }: DrawingSpecInspect
           </button>
         </header>
         <div className="overflow-y-auto px-6 py-4">
-          {error && <p className="text-terracotta">The specification could not be loaded ({error}).</p>}
-          {!markdown && !error && <p className="text-stone">Loading the specification…</p>}
+          {error !== null && <ErrorPanel title="Specification could not be loaded" error={error} />}
+          {!markdown && error === null && <p className="text-stone">Loading the specification…</p>}
           {sections.map((section, index) => (
             <details key={section.heading} open={index < 3} className="mb-3 rounded-2xl border border-hairline px-4 py-2">
               <summary className="cursor-pointer text-sm font-medium">{section.heading}</summary>

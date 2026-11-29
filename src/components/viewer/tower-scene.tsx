@@ -3,25 +3,23 @@ import { useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo } from 'react'
 import { EdgesGeometry, BoxGeometry } from 'three'
 import { useListings } from '../../hooks/use-listings'
-import { SLAB_THICKNESS_M, getTemplateGeometry } from '../../engine/template-geometry'
+import { SLAB_THICKNESS_M, disposeTemplateGeometry, getTemplateGeometry, templateFootprint } from '../../engine/template-geometry'
 import {
-  FLOOR_COLORS,
   STAGING_DIMENSIONS,
   WALL_COLORS,
   kelvinToColor,
   materialColorFor,
   sunPosition,
-} from '../../engine/pavilion-layout'
+} from '../../engine/material-palette'
 import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
 import type { ManifestSlot, TemplateManifest, UnitStatus } from '../../types/contracts'
 import { DEFAULT_LIGHTING_RIG } from '../../types/scene'
 import { showcaseAssetsFor } from '../../hooks/use-showcase-assets'
-import { BakedModel, ModelBoundary } from './baked-model'
+import { BakedModel, ModelErrorBoundary } from './baked-model'
 import { UnitVolume } from './unit-volume'
 
 const SUN_DISTANCE_M = 60
-const DEFAULT_FOOTPRINT = { width: 27, depth: 12 }
 
 function Lighting() {
   const rig = useSceneStore((state) => state.hitlPatch.lighting_rig) ?? DEFAULT_LIGHTING_RIG
@@ -66,7 +64,13 @@ function Site() {
 }
 
 function GhostFloor({ slot, width, depth, centerX, centerZ }: { slot: ManifestSlot; width: number; depth: number; centerX: number; centerZ: number }) {
-  const edges = useMemo(() => new EdgesGeometry(new BoxGeometry(width, SLAB_THICKNESS_M, depth)), [width, depth])
+  const edges = useMemo(() => {
+    const box = new BoxGeometry(width, SLAB_THICKNESS_M, depth)
+    const outline = new EdgesGeometry(box)
+    box.dispose()
+    return outline
+  }, [width, depth])
+  useEffect(() => () => edges.dispose(), [edges])
   return (
     <lineSegments geometry={edges} position={[centerX + slot.alignment_offset_xy[0], slot.z_elevation_m - SLAB_THICKNESS_M / 2, centerZ + slot.alignment_offset_xy[1]]}>
       <lineBasicMaterial color="#b9b0a0" transparent opacity={0.55} />
@@ -79,32 +83,18 @@ interface FloorInstanceProps {
   template: TemplateManifest
   roofNeeded: boolean
   active: boolean
-  statusByCode: Map<string, UnitStatus>
+  statusByCode: Map<string, UnitStatus | null>
   modelUrl: string | null
 }
 
 function FloorInstance({ slot, template, roofNeeded, active, statusByCode, modelUrl }: FloorInstanceProps) {
   const geometry = getTemplateGeometry(template)
   const wallColor = useSceneStore((state) => materialColorFor(state.hitlPatch, 'facade', '#cfc8ba', WALL_COLORS))
-  const floorColor = useSceneStore((state) => materialColorFor(state.hitlPatch, 'floors', '#b88a58', FLOOR_COLORS))
   const stagedVisible = useSceneStore((state) => state.stagedAssetsVisible)
   const stagedAssets = useSceneStore((state) => state.hitlPatch.staging_assets)
   const walking = useSceneStore((state) => state.cameraMode === 'WALK')
   const ceiling = slot.ceiling_height_m
   const processing = slot.status === 'PROCESSING'
-
-  const procedural = (
-    <>
-      {geometry.roomFloors && (
-        <mesh geometry={geometry.roomFloors} position={[0, 0.01, 0]}>
-          <meshStandardMaterial color={floorColor} roughness={0.7} />
-        </mesh>
-      )}
-      <mesh geometry={geometry.walls} scale={[1, ceiling, 1]}>
-        <meshStandardMaterial color={wallColor} roughness={0.85} transparent={processing} opacity={processing ? 0.4 : 1} />
-      </mesh>
-    </>
-  )
 
   return (
     <group position={[slot.alignment_offset_xy[0], slot.z_elevation_m, slot.alignment_offset_xy[1]]}>
@@ -118,20 +108,18 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode, model
           <meshStandardMaterial color={wallColor} roughness={0.6} />
         </mesh>
       )}
-      {modelUrl ? (
-        <ModelBoundary fallback={procedural}>
-          <Suspense fallback={procedural}>
+      {modelUrl && (
+        <ModelErrorBoundary url={modelUrl}>
+          <Suspense fallback={null}>
             <BakedModel url={modelUrl} showCeilings={walking && active} />
           </Suspense>
-        </ModelBoundary>
-      ) : (
-        procedural
+        </ModelErrorBoundary>
       )}
       {template.unit_shells.map((shell) => {
         const code = slot.units.find((unit) => unit.local_unit_id === shell.local_id)?.unit_code
         const volume = geometry.unitVolumes.get(shell.local_id)
         if (!code || !volume) return null
-        return <UnitVolume key={code} code={code} geometry={volume} height={ceiling} status={statusByCode.get(code) ?? 'AVAILABLE'} interactive={active} />
+        return <UnitVolume key={code} code={code} geometry={volume} height={ceiling} status={statusByCode.get(code) ?? null} interactive={active} />
       })}
       {active &&
         stagedVisible &&
@@ -152,19 +140,17 @@ export function TowerScene() {
   const building = useTowerStore((state) => state.building)
   const templates = useTowerStore((state) => state.templates)
   const activeFloor = useTowerStore((state) => state.activeFloor)
-  const unitStatuses = useSceneStore((state) => state.unitStatuses)
   const listings = useListings()
-  const statusByCode = useMemo(() => {
-    const map = new Map<string, UnitStatus>(listings.map((listing) => [listing.code, listing.status]))
-    for (const [code, status] of Object.entries(unitStatuses)) map.set(code, status)
-    return map
-  }, [listings, unitStatuses])
+  const statusByCode = useMemo(() => new Map(listings.map((listing) => [listing.code, listing.unit?.status ?? null])), [listings])
+
+  useEffect(
+    () => () => Object.values(useTowerStore.getState().templates).forEach(disposeTemplateGeometry),
+    [],
+  )
 
   const footprint = useMemo(() => {
     const first = building?.slots.map((slot) => (slot.template_id ? templates[slot.template_id] : undefined)).find(Boolean)
-    if (!first) return { ...DEFAULT_FOOTPRINT, centerX: 0, centerZ: 0 }
-    const geometry = getTemplateGeometry(first)
-    return { width: geometry.width, depth: geometry.depth, centerX: geometry.centerX, centerZ: geometry.centerZ }
+    return first ? templateFootprint(first) : { width: 0, depth: 0, centerX: 0, centerZ: 0 }
   }, [building, templates])
 
   const modelUrlFor = (templateId: string | null): string | null => {

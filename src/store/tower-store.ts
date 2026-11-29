@@ -1,41 +1,38 @@
 import { create } from 'zustand'
+import { inventoryApi } from '../api/inventory-api'
 import { towersApi, type CreateTowerInput, type FloorPatchInput, type FloorUploadInput } from '../api/towers-api'
-import { DEMO_TOWER, initialDemoState, makeDemoTemplate } from '../data/demo-tower'
 import { ENV } from '../config/env'
-import { buildBuildingManifest, type SlotSpec, type TemplateSpec, type TowerSpec } from '../engine/tower-layout'
-import type { BuildingManifest, PipelineStage, TemplateManifest } from '../types/contracts'
+import { disposeTemplateGeometry } from '../engine/template-geometry'
+import type { BuildingManifest, PipelineStage, TemplateManifest, Unit } from '../types/contracts'
 import { usePortalStore } from './portal-store'
 
 const POLL_INTERVAL_MS = 2500
-const DEMO_PROCESSING_MS = 1600
 const TOWER_STORAGE_KEY = 'strataiq.towerId'
 
-interface DemoModel {
-  tower: TowerSpec
-  slots: SlotSpec[]
-  specs: TemplateSpec[]
-}
+export type TowerStatus = 'idle' | 'loading' | 'no-tower' | 'ready' | 'error'
 
 interface TowerState {
-  mode: 'demo' | 'live'
+  status: TowerStatus
   building: BuildingManifest | null
   templates: Record<string, TemplateManifest>
+  units: Unit[]
+  unitsError: Error | null
   activeFloor: number
   busy: boolean
-  error: string | null
-  demo: DemoModel | null
+  error: Error | null
 }
 
 interface TowerActions {
-  ensureLoaded: (backendLive: boolean) => Promise<void>
+  ensureLoaded: () => Promise<void>
   setActiveFloor: (floor: number) => void
   createTower: (input: CreateTowerInput) => Promise<void>
   uploadFloor: (input: Omit<FloorUploadInput, 'file'> & { file: File | null }) => Promise<void>
   patchFloor: (floor: number, patch: FloorPatchInput) => Promise<void>
-  clearError: () => void
 }
 
 let pollTimer: ReturnType<typeof setTimeout> | undefined
+
+const toError = (error: unknown): Error => (error instanceof Error ? error : new Error(String(error)))
 
 function readStoredTowerId(): string | undefined {
   try {
@@ -45,18 +42,11 @@ function readStoredTowerId(): string | undefined {
   }
 }
 
-function rebuildDemo(model: DemoModel): BuildingManifest {
-  return buildBuildingManifest(model.tower, model.slots, model.specs, new Date().toISOString()) as BuildingManifest
-}
-
 function firstPlayableFloor(building: BuildingManifest): number {
   return building.slots.find((slot) => slot.status === 'READY')?.floor_number ?? 1
 }
 
 export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
-  const applyDemo = (model: DemoModel, extra: Partial<TowerState> = {}) =>
-    set({ demo: model, building: rebuildDemo(model), ...extra })
-
   const loadTemplates = async (building: BuildingManifest) => {
     const known = get().templates
     const missing = building.templates.filter((t) => t.status === 'READY' && t.manifest_path && !known[t.id])
@@ -64,6 +54,14 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
       missing.map(async (t) => [t.id, await towersApi.fetchTemplateManifest(t.manifest_path ?? '')] as const),
     )
     if (loaded.length) set({ templates: { ...known, ...Object.fromEntries(loaded) } })
+  }
+
+  const loadUnits = async (towerId: string) => {
+    try {
+      set({ units: await inventoryApi.listUnits(towerId), unitsError: null })
+    } catch (error) {
+      set({ units: [], unitsError: toError(error) })
+    }
   }
 
   const syncJobStage = (building: BuildingManifest) => {
@@ -74,155 +72,95 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
     portal.setJob(stage, portal.jobLabel)
   }
 
-  const refreshLive = async (towerId: string): Promise<void> => {
+  const refresh = async (towerId: string): Promise<void> => {
     clearTimeout(pollTimer)
     try {
       const building = await towersApi.getBuilding(towerId)
       await loadTemplates(building)
+      await loadUnits(towerId)
       const active = get().activeFloor
       const activeSlot = building.slots.find((slot) => slot.floor_number === active)
-      set({ building, error: null, activeFloor: activeSlot?.status === 'READY' ? active : firstPlayableFloor(building) })
+      set({ building, status: 'ready', error: null, activeFloor: activeSlot?.status === 'READY' ? active : firstPlayableFloor(building) })
       syncJobStage(building)
       if (building.slots.some((slot) => slot.status === 'PROCESSING')) {
-        pollTimer = setTimeout(() => void refreshLive(towerId), POLL_INTERVAL_MS)
+        pollTimer = setTimeout(() => void refresh(towerId), POLL_INTERVAL_MS)
       }
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : 'Could not reach the backend' })
+      set({ error: toError(error), status: get().building ? 'ready' : 'error' })
     }
   }
 
   return {
-    mode: 'demo',
+    status: 'idle',
     building: null,
     templates: {},
-    activeFloor: 2,
+    units: [],
+    unitsError: null,
+    activeFloor: 1,
     busy: false,
     error: null,
-    demo: null,
 
-    ensureLoaded: async (backendLive) => {
-      if (get().building) return
-      const towerId = backendLive ? readStoredTowerId() : undefined
-      if (towerId) {
-        set({ mode: 'live', busy: true })
-        await refreshLive(towerId)
-        set({ busy: false })
-        if (get().building) return
+    ensureLoaded: async () => {
+      if (get().building || get().status === 'loading') return
+      const towerId = readStoredTowerId()
+      if (!towerId) {
+        set({ status: 'no-tower', error: null })
+        return
       }
-      const demo = initialDemoState()
-      set({ mode: 'demo', templates: demo.templates, activeFloor: 5 })
-      applyDemo({ tower: DEMO_TOWER, slots: demo.slots, specs: demo.specs })
+      set({ status: 'loading', busy: true, error: null })
+      await refresh(towerId)
+      set({ busy: false })
     },
 
     setActiveFloor: (floor) => set({ activeFloor: floor }),
-    clearError: () => set({ error: null }),
 
     createTower: async (input) => {
-      if (get().mode === 'live') {
-        set({ busy: true, error: null })
+      set({ busy: true, error: null })
+      try {
+        const created = await towersApi.create(input)
         try {
-          const created = await towersApi.create(input)
-          try {
-            localStorage.setItem(TOWER_STORAGE_KEY, created.id)
-          } catch {
-            /* storage unavailable: the tower still loads for this session */
-          }
-          set({ building: null, templates: {} })
-          await refreshLive(created.id)
-        } catch (error) {
-          set({ error: error instanceof Error ? error.message : 'Could not create the tower' })
+          localStorage.setItem(TOWER_STORAGE_KEY, created.id)
+        } catch {
+          /* storage unavailable: the tower still loads for this session */
         }
-        set({ busy: false })
-        return
+        Object.values(get().templates).forEach(disposeTemplateGeometry)
+        set({ building: null, templates: {}, units: [], status: 'loading' })
+        await refresh(created.id)
+      } catch (error) {
+        set({ error: toError(error), status: get().building ? 'ready' : 'no-tower' })
       }
-      const tower: TowerSpec = { ...input, id: `demo-tower-${Date.now()}` }
-      const slots: SlotSpec[] = Array.from({ length: input.total_floors }, (_, index) => ({
-        floor_number: index + 1,
-        label: index === 0 ? 'Ground' : `Floor ${index + 1}`,
-        template_id: null,
-        floor_height_m: null,
-        unit_prefix: null,
-        unit_code_overrides: {},
-        alignment_offset_xy: [0, 0],
-        alignment_source: 'AUTO',
-      }))
-      set({ templates: {}, activeFloor: 1 })
-      applyDemo({ tower, slots, specs: [] })
+      set({ busy: false })
     },
 
     uploadFloor: async (input) => {
-      const { mode, demo, building } = get()
+      const { building } = get()
+      if (!building) return
+      if (!input.file) {
+        set({ error: new Error('Choose a drawing to upload') })
+        return
+      }
       const label = input.label || (input.floorStart === input.floorEnd ? `Floor ${input.floorStart}` : `Floors ${input.floorStart}-${input.floorEnd}`)
       const portal = usePortalStore.getState()
       portal.setJob('PARSING', label)
-      if (mode === 'live' && building) {
-        if (!input.file) {
-          set({ error: 'Choose a drawing to upload' })
-          return
-        }
-        set({ busy: true, error: null })
-        try {
-          await towersApi.uploadFloor(building.tower.id, { ...input, file: input.file })
-          await refreshLive(building.tower.id)
-        } catch (error) {
-          portal.setJob('FAILED', label)
-          set({ error: error instanceof Error ? error.message : 'Upload failed' })
-        }
-        set({ busy: false })
-        return
+      set({ busy: true, error: null })
+      try {
+        await towersApi.uploadFloor(building.tower.id, { ...input, file: input.file })
+        await refresh(building.tower.id)
+      } catch (error) {
+        portal.setJob('FAILED', label)
+        set({ error: toError(error) })
       }
-      if (!demo) return
-      const lastFloor = input.scope === 'TYPICAL_FLOOR_RANGE' ? input.floorEnd : input.floorStart
-      const first = input.floorStart
-      const kind = (input.file?.name ?? '').toLowerCase().includes('pent') || lastFloor === demo.tower.total_floors ? 'penthouse' : 'typical'
-      const id = `tpl-${Date.now()}`
-      const floors = new Set(Array.from({ length: lastFloor - first + 1 }, (_, i) => first + i))
-      const processing: TemplateSpec = { id, label, status: 'PROCESSING', bake_status: 'PENDING', manifest_path: null, unit_shells: [] }
-      applyDemo({
-        ...demo,
-        specs: [...demo.specs, processing],
-        slots: demo.slots.map((slot) => (floors.has(slot.floor_number) ? { ...slot, template_id: id } : slot)),
-      })
-      set({ activeFloor: first })
-      setTimeout(() => {
-        const current = get().demo
-        if (!current) return
-        const manifest = makeDemoTemplate(kind, id)
-        set({ templates: { ...get().templates, [id]: manifest } })
-        applyDemo({
-          ...current,
-          specs: current.specs.map((spec) =>
-            spec.id === id ? { ...spec, status: 'READY', unit_shells: manifest.unit_shells.map((u) => ({ local_id: u.local_id })) } : spec,
-          ),
-        })
-        usePortalStore.getState().setJob('READY', label)
-      }, DEMO_PROCESSING_MS)
+      set({ busy: false })
     },
 
     patchFloor: async (floor, patch) => {
-      const { mode, demo, building } = get()
-      if (mode === 'live' && building) {
-        try {
-          set({ building: await towersApi.patchFloor(building.tower.id, floor, patch), error: null })
-        } catch (error) {
-          set({ error: error instanceof Error ? error.message : 'Could not update the floor' })
-        }
-        return
+      const { building } = get()
+      if (!building) return
+      try {
+        set({ building: await towersApi.patchFloor(building.tower.id, floor, patch), error: null })
+      } catch (error) {
+        set({ error: toError(error) })
       }
-      if (!demo) return
-      applyDemo({
-        ...demo,
-        slots: demo.slots.map((slot) => {
-          if (slot.floor_number !== floor) return slot
-          return {
-            ...slot,
-            label: patch.label ?? slot.label,
-            floor_height_m: patch.reset_floor_height ? null : (patch.floor_height_m ?? slot.floor_height_m),
-            alignment_offset_xy: patch.alignment_offset_xy ?? (patch.reset_alignment ? [0, 0] : slot.alignment_offset_xy),
-            alignment_source: patch.alignment_offset_xy ? 'MANUAL' : patch.reset_alignment ? 'AUTO' : slot.alignment_source,
-          }
-        }),
-      })
     },
   }
 })
