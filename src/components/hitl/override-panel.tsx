@@ -1,6 +1,7 @@
 import { Rocket } from 'lucide-react'
 import { LIGHTING_MOODS, MATERIAL_SWATCHES } from '../../engine/material-palette'
 import { useActiveFloor } from '../../hooks/use-active-floor'
+import { useLightingSpec } from '../../hooks/use-lighting-spec'
 import { selectNeedsAiApproval, useSceneStore } from '../../store/scene-store'
 import { DEFAULT_LIGHTING_RIG, LIGHTING_RANGES } from '../../types/scene'
 import { Button } from '../ui/button'
@@ -23,7 +24,8 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
   const stagedAssetsVisible = useSceneStore((state) => state.stagedAssetsVisible)
   const { patchLightingRig, applyLightingRig, bindMaterial, setSpawn, toggleStagedAssetsVisible } = useSceneStore.getState()
 
-  const rig = patch.lighting_rig ?? DEFAULT_LIGHTING_RIG
+  const lighting = useLightingSpec()
+  const rig = patch.lighting_rig ?? lighting?.rig ?? DEFAULT_LIGHTING_RIG
   const boundPreset = (path: string) => patch.material_bindings.find((item) => item.anchor.semantic_path === path)?.preset_id
   const spawnPosition = patch.camera_waypoints.find((waypoint) => waypoint.id === 'spawn')?.position_xyz ?? (floor ? ([floor.template.spawn.position.x, floor.template.spawn.position.y, floor.template.spawn.position.z] as const) : null)
 
@@ -73,9 +75,9 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
           ))}
         </div>
         <div className="space-y-4">
-          <LabeledSlider label="Sun elevation" unit="°" value={rig.sun_elevation_deg} {...LIGHTING_RANGES.sunElevationDeg} onChange={(value) => patchLightingRig({ sun_elevation_deg: value })} />
-          <LabeledSlider label="Warmth" unit=" K" value={rig.room_light_kelvin} {...LIGHTING_RANGES.kelvin} onChange={(value) => patchLightingRig({ room_light_kelvin: value })} />
-          <LabeledSlider label="Lightmap exposure" value={rig.exposure} {...LIGHTING_RANGES.exposure} onChange={(value) => patchLightingRig({ exposure: value })} />
+          <LabeledSlider label="Sun elevation" unit="°" value={rig.sun_elevation_deg} {...LIGHTING_RANGES.sunElevationDeg} onChange={(value) => patchLightingRig({ ...rig, sun_elevation_deg: value })} />
+          <LabeledSlider label="Warmth" unit=" K" value={rig.room_light_kelvin} {...LIGHTING_RANGES.kelvin} onChange={(value) => patchLightingRig({ ...rig, room_light_kelvin: value })} />
+          <LabeledSlider label="Exposure" value={rig.exposure} {...LIGHTING_RANGES.exposure} onChange={(value) => patchLightingRig({ ...rig, exposure: value })} />
         </div>
       </section>
 

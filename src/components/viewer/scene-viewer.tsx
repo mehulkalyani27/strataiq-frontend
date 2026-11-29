@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { probeWebgl } from '../../lib/webgl'
 import { ModelMissingError, type WebGLError } from '../../lib/viewer-errors'
+import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
 import { ErrorBoundary } from '../layout/error-boundary'
 import { ErrorPanel } from '../ui/error-panel'
@@ -22,6 +23,12 @@ function useMissingModels(): ModelMissingError | null {
     }
     return floors.length ? new ModelMissingError(MODEL_ASSET_KEY, floors, [...templateIds]) : null
   }, [building, templates])
+}
+
+function QualityNote() {
+  const note = useSceneStore((state) => state.qualityNote)
+  if (!note) return null
+  return <p className="eyebrow pointer-events-none absolute bottom-24 end-4 rounded-full border border-hairline bg-white/90 px-3 py-1.5">{note}</p>
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -64,6 +71,7 @@ export function SceneViewer() {
   return (
     <ErrorBoundary key={attempt} title="3D viewer failed">
       <WalkableCanvas onContextLost={setContextLost} />
+      <QualityNote />
     </ErrorBoundary>
   )
 }
