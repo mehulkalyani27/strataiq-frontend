@@ -5,5 +5,6 @@ import { useTowerStore } from '../store/tower-store'
 export function useListings() {
   const building = useTowerStore((state) => state.building)
   const templates = useTowerStore((state) => state.templates)
-  return useMemo(() => (building ? buildListings(building, templates) : []), [building, templates])
+  const units = useTowerStore((state) => state.units)
+  return useMemo(() => (building ? buildListings(building, templates, units) : []), [building, templates, units])
 }

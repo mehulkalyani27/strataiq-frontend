@@ -109,9 +109,6 @@ export function AlignmentAdjuster() {
       {floor.template.scale.needs_confirmation && (
         <p className="mt-2 rounded-xl border border-brass/40 bg-brass/10 p-2 text-xs">Scale is a best guess. Re-upload this floor with the overall building length to confirm it.</p>
       )}
-      {floor.template.playable_fallbacks.length > 0 && (
-        <p className="mt-2 text-xs text-stone">Auto-generated: {floor.template.playable_fallbacks.map((f) => f.toLowerCase().replace(/_/g, ' ')).join(', ')}.</p>
-      )}
     </section>
   )
 }

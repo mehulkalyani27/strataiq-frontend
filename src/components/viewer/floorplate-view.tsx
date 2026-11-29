@@ -3,19 +3,19 @@ import { useListings } from '../../hooks/use-listings'
 import { useSceneStore } from '../../store/scene-store'
 import type { UnitStatus } from '../../types/contracts'
 
-const STATUS_FILL: Record<UnitStatus, string> = {
+const STATUS_FILL: Record<UnitStatus | 'NONE', string> = {
   AVAILABLE: '#4d6a5c',
   RESERVED: '#9c7a3a',
   SOLD: '#b0533a',
   UNAVAILABLE: '#6f685d',
   SUPERSEDED: '#6f685d',
+  NONE: '#6f685d',
 }
 const PAD_M = 1.5
 
-export function Fallback2dView() {
+export function FloorplateView() {
   const floor = useActiveFloor()
   const listings = useListings()
-  const statuses = useSceneStore((state) => state.unitStatuses)
   const selectedUnitId = useSceneStore((state) => state.selectedUnitId)
   const selectUnit = useSceneStore((state) => state.selectUnit)
 
@@ -25,15 +25,12 @@ export function Fallback2dView() {
   const { min, max } = floor.template.bounds
   const width = max.x - min.x + PAD_M * 2
   const depth = max.z - min.z + PAD_M * 2
-  const statusOf = (code: string): UnitStatus => statuses[code] ?? listings.find((l) => l.code === code)?.status ?? 'AVAILABLE'
+  const statusOf = (code: string) => listings.find((listing) => listing.code === code)?.unit?.status ?? 'NONE'
 
   return (
     <div className="blueprint-grid flex h-full w-full items-center justify-center bg-bone px-6">
       <div className="w-full max-w-4xl">
-        <p className="eyebrow text-center">
-          {floor.slot.label} · Floorplate
-          {floor.template.playable_fallbacks.includes('SYNTHETIC_UNITS') && ' · estimated unit outlines'}
-        </p>
+        <p className="eyebrow text-center">{floor.slot.label} · Floorplate</p>
         <svg viewBox={`${min.x - PAD_M} ${min.z - PAD_M} ${width} ${depth}`} className="mt-4 w-full" role="img" aria-label="Floorplate">
           {floor.template.unit_shells.map((shell) => {
             const code = floor.slot.units.find((unit) => unit.local_unit_id === shell.local_id)?.unit_code ?? shell.local_id

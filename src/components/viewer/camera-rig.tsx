@@ -2,9 +2,8 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, Vector3 } from 'three'
-import { clampToBounds, slideAgainstWalls, type WallSegment } from '../../engine/colliders'
-import { getTemplateGeometry } from '../../engine/template-geometry'
-import { EYE_HEIGHT_M } from '../../engine/tower-layout'
+import { EYE_HEIGHT_M, clampToBounds, slideAgainstWalls, type WallSegment } from '../../engine/colliders'
+import { templateFootprint } from '../../engine/template-geometry'
 import { useActiveFloor, type ActiveFloor } from '../../hooks/use-active-floor'
 import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
@@ -28,7 +27,7 @@ function useOrbitFraming() {
     if (!building || !first || !template) {
       return { target: new Vector3(0, 4, 0), home: new Vector3(32, 15, 36) }
     }
-    const geometry = getTemplateGeometry(template)
+    const geometry = templateFootprint(template)
     const low = Math.min(...built.map((slot) => slot.z_elevation_m))
     const high = Math.max(...built.map((slot) => slot.z_elevation_m + slot.floor_height_m))
     const target = new Vector3(geometry.centerX + first.alignment_offset_xy[0], (low + high) / 2, geometry.centerZ + first.alignment_offset_xy[1])

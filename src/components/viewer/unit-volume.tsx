@@ -6,16 +6,17 @@ interface UnitVolumeProps {
   code: string
   geometry: BufferGeometry
   height: number
-  status: UnitStatus
+  status: UnitStatus | null
   interactive: boolean
 }
 
-const STATUS_TINT: Record<UnitStatus, string> = {
+const STATUS_TINT: Record<UnitStatus | 'NONE', string> = {
   AVAILABLE: '#4d6a5c',
   RESERVED: '#9c7a3a',
   SOLD: '#b0533a',
   UNAVAILABLE: '#6f685d',
   SUPERSEDED: '#6f685d',
+  NONE: '#6f685d',
 }
 
 export function UnitVolume({ code, geometry, height, status, interactive }: UnitVolumeProps) {
@@ -45,7 +46,7 @@ export function UnitVolume({ code, geometry, height, status, interactive }: Unit
       }}
     >
       <meshStandardMaterial
-        color={selected || hovered ? '#9c7a3a' : STATUS_TINT[status]}
+        color={selected || hovered ? '#9c7a3a' : STATUS_TINT[status ?? 'NONE']}
         transparent
         opacity={opacity}
         depthWrite={false}

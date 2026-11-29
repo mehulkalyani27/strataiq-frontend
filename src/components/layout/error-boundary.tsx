@@ -1,6 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { ErrorPanel } from '../ui/error-panel'
 
 interface ErrorBoundaryProps {
+  title?: string
   children: ReactNode
 }
 
@@ -21,7 +23,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.error) {
-      return <p className="p-6 text-red-400">Something went wrong: {this.state.error.message}</p>
+      return (
+        <div className="flex h-full min-h-40 items-center justify-center p-6">
+          <ErrorPanel
+            title={this.props.title ?? 'Unexpected UI error'}
+            error={this.state.error}
+            onRetry={() => this.setState({ error: null })}
+            className="w-full max-w-2xl"
+          />
+        </div>
+      )
     }
     return this.props.children
   }

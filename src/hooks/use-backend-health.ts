@@ -1,30 +1,35 @@
 import { useEffect, useState } from 'react'
-import { ENV } from '../config/env'
+import { checkHealth } from '../api/http-client'
+import { ApiError } from '../api/api-error'
 
-export type BackendStatus = 'checking' | 'live' | 'demo'
+export type BackendHealth =
+  | { status: 'checking' }
+  | { status: 'live' }
+  | { status: 'unreachable'; error: Error }
 
 const HEALTH_POLL_MS = 8000
 
-export function useBackendHealth(): BackendStatus {
-  const [status, setStatus] = useState<BackendStatus>('checking')
+export function useBackendHealth(): BackendHealth {
+  const [health, setHealth] = useState<BackendHealth>({ status: 'checking' })
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
     const check = async () => {
       try {
-        const response = await fetch(`${ENV.API_BASE_URL}/health`)
-        if (!cancelled) setStatus(response.ok ? 'live' : 'demo')
-      } catch {
-        if (!cancelled) setStatus('demo')
+        await checkHealth(controller.signal)
+        setHealth({ status: 'live' })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setHealth({ status: 'unreachable', error: error instanceof Error ? error : new ApiError(0, '', String(error)) })
       }
     }
     void check()
     const timer = setInterval(() => void check(), HEALTH_POLL_MS)
     return () => {
-      cancelled = true
+      controller.abort()
       clearInterval(timer)
     }
   }, [])
 
-  return status
+  return health
 }
