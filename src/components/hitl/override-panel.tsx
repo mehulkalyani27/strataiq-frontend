@@ -5,6 +5,7 @@ import { DEFAULT_LIGHTING_RIG, LIGHTING_RANGES } from '../../types/scene'
 import { Button } from '../ui/button'
 import { LabeledSlider } from '../ui/labeled-slider'
 import { AiDraftCard } from './ai-draft-card'
+import { DesignSummaryCard } from './design-summary-card'
 import { MaterialSwatchPicker } from './material-swatch-picker'
 
 interface OverridePanelProps {
@@ -33,6 +34,8 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
       </header>
 
       <AiDraftCard />
+
+      <DesignSummaryCard />
 
       <section>
         <p className={SECTION_TITLE}>Finishes</p>

@@ -65,10 +65,16 @@ export const multiAnchorKeySchema = z.object({
   centroid: vec3TupleSchema.nullable(),
 })
 
+const provenanceShape = {
+  persona_id: z.string().nullish(),
+  lineage_step_id: z.string().nullish(),
+}
+
 export const materialBindingSchema = z.object({
   anchor: multiAnchorKeySchema,
   surface_class: z.string(),
   preset_id: z.string(),
+  ...provenanceShape,
 })
 
 export const lightingRigSchema = z.object({
@@ -77,6 +83,7 @@ export const lightingRigSchema = z.object({
   sun_azimuth_deg: z.number(),
   room_light_kelvin: z.number().int(),
   exposure: z.number(),
+  ...provenanceShape,
 })
 
 export const stagingAssetSchema = z.object({
@@ -84,6 +91,7 @@ export const stagingAssetSchema = z.object({
   asset_id: z.string(),
   position_xz: point2Schema,
   rotation_deg: z.number(),
+  ...provenanceShape,
 })
 
 export const cameraWaypointSchema = z.object({
@@ -91,6 +99,24 @@ export const cameraWaypointSchema = z.object({
   label: z.string(),
   position_xyz: vec3TupleSchema,
   look_at_xyz: vec3TupleSchema,
+  ...provenanceShape,
+})
+
+export const PERSONA_IDS = [
+  'spatial_architect',
+  'material_specifier',
+  'lighting_director',
+  'staging_specialist',
+  'design_critic',
+] as const
+
+export const personaAuditSummarySchema = z.object({
+  persona_id: z.string(),
+  sdk_calls_count: z.number().int().nonnegative(),
+  guardrail_rejections_count: z.number().int().nonnegative(),
+  duration_ms: z.number().int().nonnegative(),
+  score: z.number().min(0).max(1).nullish(),
+  summary: z.string(),
 })
 
 export const aiDesignAuditSchema = z.object({
@@ -99,6 +125,13 @@ export const aiDesignAuditSchema = z.object({
   generated_at_utc: z.string(),
   guardrail_rejections_count: z.number().int().nonnegative(),
   human_approved: z.boolean(),
+  code_mode_enabled: z.boolean().default(true),
+  lineage_id: z.string().nullish(),
+  lineage_sha256: z.string().nullish(),
+  mlflow_run_id: z.string().nullish(),
+  mlflow_experiment_id: z.string().nullish(),
+  critic_score: z.number().min(0).max(1).nullish(),
+  persona_summaries: z.array(personaAuditSummarySchema).default([]),
 })
 
 export const hitlOverridePatchSchema = z.object({
@@ -153,5 +186,6 @@ export type MaterialBinding = z.infer<typeof materialBindingSchema>
 export type LightingRig = z.infer<typeof lightingRigSchema>
 export type StagingAsset = z.infer<typeof stagingAssetSchema>
 export type CameraWaypoint = z.infer<typeof cameraWaypointSchema>
+export type PersonaAuditSummary = z.infer<typeof personaAuditSummarySchema>
 export type AiDesignAudit = z.infer<typeof aiDesignAuditSchema>
 export type HitlOverridePatch = z.infer<typeof hitlOverridePatchSchema>
