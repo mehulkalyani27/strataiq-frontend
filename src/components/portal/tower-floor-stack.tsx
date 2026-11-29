@@ -57,7 +57,6 @@ export function TowerFloorStack({ selectedFloor, onSelectFloor }: TowerFloorStac
           </p>
         </div>
       </div>
-      {error && <ErrorPanel title="Tower request failed" error={error} className="mt-3" />}
 
       <ol className="mt-5 max-h-[26rem] space-y-1 overflow-y-auto pe-1">
         {[...building.slots].reverse().map((slot) => (

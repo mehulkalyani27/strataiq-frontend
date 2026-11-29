@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTowerStore } from '../../store/tower-store'
+import { ErrorPanel } from '../ui/error-panel'
 import { ConfigPanel, VIBES, type BuildConfig } from './config-panel'
 import { DrawingDropzone } from './drawing-dropzone'
 
@@ -41,6 +42,8 @@ function validate(config: BuildConfig, creating: boolean, floors: number, file: 
 export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; selectedFloor: number }) {
   const building = useTowerStore((state) => state.building)
   const busy = useTowerStore((state) => state.busy)
+  const error = useTowerStore((state) => state.error)
+  const errorAnchor = useRef<HTMLDivElement>(null)
   const createTower = useTowerStore((state) => state.createTower)
   const uploadFloor = useTowerStore((state) => state.uploadFloor)
   const [file, setFile] = useState<File | null>(null)
@@ -100,8 +103,13 @@ export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; sele
     if (!useTowerStore.getState().error) setFile(null)
   }
 
+  useEffect(() => {
+    if (error) errorAnchor.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [error])
+
   const locked = disabled || busy
   return (
+    <>
     <div className={`grid items-stretch gap-6 ${configOpen ? 'lg:grid-cols-2' : 'mx-auto max-w-2xl'}`}>
       <div className="rise" style={{ '--i': 3 } as React.CSSProperties}>
         <DrawingDropzone file={file} onFile={chooseFile} disabled={locked} configOpen={configOpen} onToggleConfig={() => setConfigOpen((open) => !open)} />
@@ -121,5 +129,9 @@ export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; sele
         />
       )}
     </div>
+    <div ref={errorAnchor} role="alert" className={error ? 'mx-auto mt-6 max-w-2xl' : ''}>
+      {error && <ErrorPanel title="Could not build the showcase" error={error} />}
+    </div>
+    </>
   )
 }
