@@ -2,7 +2,9 @@ import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { projectsApi } from '../api/projects-api'
+import { AlignmentAdjuster } from '../components/hitl/alignment-adjuster'
 import { OverridePanel } from '../components/hitl/override-panel'
+import { FloorSelector } from '../components/ui/floor-selector'
 import { SegmentedControl } from '../components/ui/segmented-control'
 import { LifecycleBadge } from '../components/ui/lifecycle-badge'
 import { Fallback2dView } from '../components/viewer/fallback-2d-view'
@@ -52,11 +54,15 @@ export function HitlStagingPage() {
         {project && <LifecycleBadge lifecycle={project.lifecycle} />}
       </div>
 
-      <div className="absolute bottom-6 start-4">
+      <div className="glass absolute bottom-6 start-4 flex items-center gap-3 rounded-full px-3 py-1.5">
         <SegmentedControl label="Camera mode" options={STAGING_MODES} value={cameraMode} onChange={setCameraMode} />
+        <FloorSelector onlyReady />
       </div>
 
       <aside className="glass slide-in absolute inset-y-24 end-4 w-[22rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-3xl">
+        <div className="border-b border-hairline p-5">
+          <AlignmentAdjuster />
+        </div>
         <OverridePanel onPublish={() => void handlePublish()} publishing={publishing} />
       </aside>
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEMO_AI_PATCH, DEMO_LISTINGS } from '../data/demo-residence'
+import { DEMO_AI_PATCH } from '../data/demo-residence'
 import type { HitlOverridePatch, LightingRig, UnitStatus } from '../types/contracts'
 import { DEFAULT_LIGHTING_RIG, type CameraMode } from '../types/scene'
 
@@ -8,7 +8,6 @@ const SPAWN_WAYPOINT_ID = 'spawn'
 interface SceneState {
   selectedUnitId: string | null
   hoveredUnitId: string | null
-  activeFloor: number
   cameraMode: CameraMode
   hitlPatch: HitlOverridePatch
   stagedAssetsVisible: boolean
@@ -20,7 +19,6 @@ interface SceneState {
 interface SceneActions {
   selectUnit: (unitId: string | null) => void
   hoverUnit: (unitId: string | null) => void
-  setActiveFloor: (floor: number) => void
   setCameraMode: (mode: CameraMode) => void
   loadHitlPatch: (patch: HitlOverridePatch) => void
   patchLightingRig: (patch: Partial<LightingRig>) => void
@@ -34,24 +32,17 @@ interface SceneActions {
   setUnitStatus: (unitId: string, status: UnitStatus) => void
 }
 
-const initialStatuses = Object.fromEntries(DEMO_LISTINGS.map((unit) => [unit.id, unit.status])) as Record<
-  string,
-  UnitStatus
->
-
 export const useSceneStore = create<SceneState & SceneActions>((set) => ({
   selectedUnitId: null,
   hoveredUnitId: null,
-  activeFloor: 0,
   cameraMode: 'ORBIT',
   hitlPatch: DEMO_AI_PATCH,
   stagedAssetsVisible: true,
   walkTarget: null,
   tourLabel: null,
-  unitStatuses: initialStatuses,
+  unitStatuses: {},
   selectUnit: (unitId) => set({ selectedUnitId: unitId }),
   hoverUnit: (unitId) => set({ hoveredUnitId: unitId }),
-  setActiveFloor: (floor) => set({ activeFloor: floor }),
   setCameraMode: (mode) => set({ cameraMode: mode }),
   loadHitlPatch: (patch) => set({ hitlPatch: patch }),
   patchLightingRig: (patch) =>

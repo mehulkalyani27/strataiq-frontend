@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { CameraRig } from './camera-rig'
-import { PavilionScene } from './pavilion-scene'
+import { TowerScene } from './tower-scene'
 
 interface WalkableCanvasProps {
   onContextLost?: () => void
@@ -10,7 +10,6 @@ interface WalkableCanvasProps {
 
 export function WalkableCanvas({ onContextLost }: WalkableCanvasProps) {
   const mounted = useRef(true)
-
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -22,7 +21,7 @@ export function WalkableCanvas({ onContextLost }: WalkableCanvasProps) {
     <Canvas
       shadows={false}
       dpr={[1, 2]}
-      camera={{ position: [32, 15, 36], fov: 38, near: 0.1, far: 400 }}
+      camera={{ position: [32, 15, 36], fov: 38, near: 0.1, far: 1200 }}
       gl={{ toneMapping: ACESFilmicToneMapping, antialias: true }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (event) => {
@@ -32,7 +31,7 @@ export function WalkableCanvas({ onContextLost }: WalkableCanvasProps) {
       }}
     >
       <CameraRig />
-      <PavilionScene />
+      <TowerScene />
     </Canvas>
   )
 }
