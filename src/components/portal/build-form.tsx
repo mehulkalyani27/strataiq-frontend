@@ -46,6 +46,12 @@ export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; sele
   const [file, setFile] = useState<File | null>(null)
   const [draft, setDraft] = useState<BuildConfig>(INITIAL)
   const [startNew, setStartNew] = useState(false)
+  const [configOpen, setConfigOpen] = useState(false)
+
+  const chooseFile = (chosen: File | null) => {
+    setFile(chosen)
+    if (chosen) setConfigOpen(true)
+  }
 
   useEffect(() => {
     setDraft((current) => ({ ...current, floorStart: String(selectedFloor), floorEnd: String(Math.max(selectedFloor, Number(current.floorEnd) || selectedFloor)) }))
@@ -96,11 +102,11 @@ export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; sele
 
   const locked = disabled || busy
   return (
-    <div className="grid items-stretch gap-6 lg:grid-cols-2">
+    <div className={`grid items-stretch gap-6 ${configOpen ? 'lg:grid-cols-2' : 'mx-auto max-w-2xl'}`}>
       <div className="rise" style={{ '--i': 3 } as React.CSSProperties}>
-        <DrawingDropzone file={file} onFile={setFile} disabled={locked} />
+        <DrawingDropzone file={file} onFile={chooseFile} disabled={locked} configOpen={configOpen} onToggleConfig={() => setConfigOpen((open) => !open)} />
       </div>
-      <div className="rise" style={{ '--i': 4 } as React.CSSProperties}>
+      {configOpen && (
         <ConfigPanel
           config={config}
           onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
@@ -111,8 +117,9 @@ export function BuildForm({ disabled, selectedFloor }: { disabled: boolean; sele
           canSubmit={problems.length === 0 && !locked}
           busy={busy}
           onSubmit={() => void submit()}
+          onClose={() => setConfigOpen(false)}
         />
-      </div>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { FileUp, X } from 'lucide-react'
+import { FileUp, SlidersHorizontal, X } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 
 export const ACCEPTED_DRAWING_EXTENSIONS = ['.dxf', '.dwg'] as const
@@ -7,6 +7,8 @@ interface DrawingDropzoneProps {
   file: File | null
   onFile: (file: File | null) => void
   disabled?: boolean
+  configOpen: boolean
+  onToggleConfig: () => void
 }
 
 function isAcceptedFile(file: File): boolean {
@@ -18,7 +20,7 @@ function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-export function DrawingDropzone({ file, onFile, disabled = false }: DrawingDropzoneProps) {
+export function DrawingDropzone({ file, onFile, disabled = false, configOpen, onToggleConfig }: DrawingDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -40,8 +42,23 @@ export function DrawingDropzone({ file, onFile, disabled = false }: DrawingDropz
 
   return (
     <div className="glass flex h-full flex-col rounded-3xl p-6 sm:p-8">
-      <p className="eyebrow">01 · Drawing</p>
-      <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Add your architectural drawing</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow text-azure">Drawing</p>
+          <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Add your architectural drawing</h2>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleConfig}
+          aria-expanded={configOpen}
+          aria-controls="project-configuration"
+          className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+            configOpen ? 'border-cyan bg-cyan text-white' : 'border-ink/15 text-ink hover:border-cyan hover:text-cyan'
+          }`}
+        >
+          <SlidersHorizontal size={16} /> Configure
+        </button>
+      </div>
       <div
         onDragOver={(event) => {
           event.preventDefault()
@@ -55,10 +72,10 @@ export function DrawingDropzone({ file, onFile, disabled = false }: DrawingDropz
         aria-label="Drop a drawing here or press Enter to choose a file"
         onKeyDown={(event) => event.key === 'Enter' && !disabled && inputRef.current?.click()}
         className={`blueprint-grid mt-5 flex min-h-72 flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-500 ${
-          dragging ? 'scale-[1.01] border-accent bg-accent/5 shadow-[0_0_0_6px_rgb(91_75_255/0.08)]' : 'border-accent/30 hover:border-accent'
+          dragging ? 'scale-[1.01] border-azure bg-azure/5 shadow-[0_0_0_6px_rgb(47_107_255/0.08)]' : 'border-azure/30 hover:border-azure'
         } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-azure via-violet to-magenta text-white shadow-[0_16px_36px_-14px_rgb(124_77_255/0.8)]">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-azure text-white shadow-[0_16px_36px_-14px_rgb(47_107_255/0.8)]">
           <FileUp size={28} strokeWidth={1.5} />
         </span>
         {file ? (

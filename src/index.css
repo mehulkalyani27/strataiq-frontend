@@ -20,7 +20,7 @@
   --font-sans: "Hanken Grotesk", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --shadow-float: 0 1px 0 rgb(255 255 255) inset, 0 24px 60px -28px rgb(91 75 255 / 0.4), 0 2px 6px -2px rgb(11 13 26 / 0.06);
+  --shadow-float: 0 1px 0 rgb(255 255 255) inset, 0 24px 60px -30px rgb(11 13 26 / 0.28), 0 2px 6px -2px rgb(11 13 26 / 0.06);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -65,43 +65,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.btn-aurora {
-  background: linear-gradient(100deg, var(--color-azure), var(--color-violet) 45%, var(--color-magenta));
-  background-size: 200% 100%;
-  color: #fff;
-  box-shadow: 0 14px 34px -14px rgb(124 77 255 / 0.7);
-  transition: background-position 0.6s var(--ease-out-expo), transform 0.3s var(--ease-out-expo), box-shadow 0.3s;
-}
-.btn-aurora:hover:not(:disabled) { background-position: 100% 0; transform: translateY(-1px); }
-
-.aurora-text {
-  background: linear-gradient(100deg, var(--color-azure), var(--color-violet), var(--color-magenta), var(--color-amber), var(--color-azure));
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: aurora 7s linear infinite;
-}
-
 .letter {
   display: inline-block;
   transform-origin: 50% 100%;
   animation: letter-in 0.9s var(--ease-out-expo) both;
   animation-delay: calc(var(--n) * 36ms);
-}
-.letter.aurora {
-  background: linear-gradient(100deg, var(--color-azure), var(--color-violet), var(--color-magenta), var(--color-amber), var(--color-cyan), var(--color-azure));
-  background-size: 400% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: letter-in 0.9s var(--ease-out-expo) both, aurora 6s linear infinite;
-  animation-delay: calc(var(--n) * 36ms), calc(var(--n) * -140ms);
-}
-
-@keyframes aurora {
-  from { background-position: 0% 50%; }
-  to { background-position: 300% 50%; }
 }
 @keyframes letter-in {
   from { opacity: 0; transform: translateY(0.55em) rotateX(-80deg); filter: blur(6px); }
@@ -127,6 +95,6 @@ body {
 input[type="range"] { accent-color: var(--color-accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .slide-in, .live-dot, .aurora-text, .letter, .letter.aurora { animation: none; }
+  .rise, .slide-in, .live-dot, .letter { animation: none; }
   .letter { opacity: 1; }
 }

@@ -33,14 +33,14 @@ function Tower({ reduced }: { reduced: boolean }) {
     const glassGeometry = new BoxGeometry(3.3, GLASS_HEIGHT, 2.3)
     const slabGeometry = new BoxGeometry(3.5, 0.1, 2.5)
     const edgeGeometry = new EdgesGeometry(glassGeometry)
-    const tints = Array.from({ length: FLOORS }, (_, i) => new Color().setHSL((0.6 + (i / FLOORS) * 0.38) % 1, 0.9, 0.56))
+    const tints = Array.from({ length: FLOORS }, (_, i) => new Color().setHSL(0.585 + (i / FLOORS) * 0.1, 0.85, 0.56))
     const glass = tints.map(
       (tint) => new MeshStandardMaterial({ color: tint, emissive: tint, emissiveIntensity: 0.12, transparent: true, opacity: 0.3, roughness: 0.1, metalness: 0.2, side: DoubleSide, depthWrite: false }),
     )
     const edges = tints.map((tint) => new LineBasicMaterial({ color: tint.clone().multiplyScalar(0.75), toneMapped: false }))
     const slab = new MeshStandardMaterial({ color: '#f4f6ff', roughness: 0.35, metalness: 0.1 })
     const core = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })
-    const scanMaterial = new MeshStandardMaterial({ color: '#7c4dff', emissive: '#7c4dff', emissiveIntensity: 1.4, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false })
+    const scanMaterial = new MeshStandardMaterial({ color: '#ff9a1f', emissive: '#ff9a1f', emissiveIntensity: 1.6, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false })
     return { glassGeometry, slabGeometry, edgeGeometry, glass, edges, slab, core, scanMaterial }
   }, [])
 
@@ -127,7 +127,7 @@ function Stage({ onContextLost }: { onContextLost: (error: WebGLError) => void }
       <CameraRig />
       <ambientLight intensity={1.3} />
       <directionalLight position={[6, 12, 6]} intensity={2.2} color="#ffffff" />
-      <pointLight position={[-6, 4, -4]} intensity={40} color="#7c4dff" />
+      <pointLight position={[-6, 4, -4]} intensity={40} color="#4b6bff" />
       <pointLight position={[6, 2, 6]} intensity={30} color="#12b8d6" />
       <Tower reduced={reduced} />
       <Grid position={[0, -0.01, 0]} args={[30, 30]} cellSize={0.8} cellThickness={0.6} cellColor="#cfd6ff" sectionSize={4} sectionThickness={1} sectionColor="#9aa7ff" fadeDistance={22} fadeStrength={1.6} infiniteGrid />
@@ -136,7 +136,7 @@ function Stage({ onContextLost }: { onContextLost: (error: WebGLError) => void }
   )
 }
 
-/** The portal's showpiece: a real-time WebGL render, not an image. A GPU failure is shown, never hidden. */
+/** The portal's showpiece: a live WebGL scene, not an image. A GPU failure is shown, never hidden. */
 export function HeroRender({ className = '' }: { className?: string }) {
   const [attempt, setAttempt] = useState(0)
   const [lost, setLost] = useState<WebGLError | null>(null)
@@ -159,10 +159,6 @@ export function HeroRender({ className = '' }: { className?: string }) {
       <ErrorBoundary>
         <Stage key={attempt} onContextLost={setLost} />
       </ErrorBoundary>
-      <p className="eyebrow pointer-events-none absolute bottom-3 end-3 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1">
-        <span className="h-1.5 w-1.5 rounded-full bg-patina live-dot" />
-        Real-time WebGL render
-      </p>
     </div>
   )
 }

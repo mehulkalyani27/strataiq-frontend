@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { FloorScope } from '../../types/contracts'
 import { Button } from '../ui/button'
@@ -25,13 +26,13 @@ const SCOPE_OPTIONS: readonly { value: UploadScope; label: string }[] = [
   { value: 'TYPICAL_FLOOR_RANGE', label: 'Typical range' },
 ]
 
-const INPUT = 'numeric mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-accent focus:shadow-[0_0_0_3px_rgb(91_75_255/0.12)] disabled:bg-travertine/60 disabled:text-stone'
+const INPUT = 'numeric mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-cyan focus:shadow-[0_0_0_3px_rgb(18_184_214/0.15)] disabled:bg-travertine/60 disabled:text-stone'
 
-function Section({ index, title, hint, children }: { index: string; title: string; hint: string; children: ReactNode }) {
+function Section({ index, title, hint, tone, children }: { index: string; title: string; hint: string; tone: string; children: ReactNode }) {
   return (
     <fieldset className="border-0 p-0">
       <legend className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-azure to-magenta text-[0.65rem] font-semibold text-white">{index}</span>
+        <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[0.65rem] font-semibold text-white ${tone}`}>{index}</span>
         <span className="font-display text-base font-semibold">{title}</span>
         <span className="text-xs text-stone">{hint}</span>
       </legend>
@@ -59,22 +60,31 @@ interface ConfigPanelProps {
   canSubmit: boolean
   busy: boolean
   onSubmit: () => void
+  onClose: () => void
 }
 
-export function ConfigPanel({ config, onChange, towerLocked, hasTower, onToggleNewTower, problems, canSubmit, busy, onSubmit }: ConfigPanelProps) {
+export function ConfigPanel({ config, onChange, towerLocked, hasTower, onToggleNewTower, problems, canSubmit, busy, onSubmit, onClose }: ConfigPanelProps) {
   return (
     <form
-      className="glass flex h-full flex-col rounded-3xl p-6 sm:p-8"
+      id="project-configuration"
+      className="glass slide-in flex h-full flex-col rounded-3xl p-6 sm:p-8"
       onSubmit={(event) => {
         event.preventDefault()
         if (canSubmit) onSubmit()
       }}
     >
-      <p className="eyebrow">02 · Configuration</p>
-      <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Describe the project</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow text-cyan">Configuration</p>
+          <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Describe the project</h2>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Hide configuration" className="rounded-full p-2 text-stone hover:bg-ink hover:text-white">
+          <X size={16} />
+        </button>
+      </div>
 
       <div className="mt-6 space-y-6">
-        <Section index="T" title="Tower" hint={towerLocked ? 'the tower you are building' : 'created with your first upload'}>
+        <Section index="T" tone="bg-azure" title="Tower" hint={towerLocked ? 'the tower you are building' : 'created with your first upload'}>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <Field label="Tower name">
@@ -96,7 +106,7 @@ export function ConfigPanel({ config, onChange, towerLocked, hasTower, onToggleN
           )}
         </Section>
 
-        <Section index="B" title="Building" hint="code prefixes unit numbers, e.g. A-101">
+        <Section index="B" tone="bg-violet" title="Building" hint="code prefixes unit numbers, e.g. A-101">
           <div className="grid grid-cols-[6rem_1fr] gap-3">
             <Field label="Code">
               <input className={INPUT} value={config.buildingCode} disabled={towerLocked} maxLength={4} onChange={(event) => onChange({ buildingCode: event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />
@@ -107,7 +117,7 @@ export function ConfigPanel({ config, onChange, towerLocked, hasTower, onToggleN
           </div>
         </Section>
 
-        <Section index="F" title="Floor" hint="which floors this drawing represents">
+        <Section index="F" tone="bg-cyan" title="Floor" hint="which floors this drawing represents">
           <SegmentedControl label="Upload scope" options={SCOPE_OPTIONS} value={config.scope} onChange={(scope) => onChange({ scope })} />
           <div className="mt-3 grid grid-cols-2 gap-3">
             <Field label={config.scope === 'SINGLE_FLOOR' ? 'Floor' : 'From floor'}>
@@ -121,14 +131,14 @@ export function ConfigPanel({ config, onChange, towerLocked, hasTower, onToggleN
           </div>
         </Section>
 
-        <Section index="S" title="Style & scale" hint="optional">
+        <Section index="S" tone="bg-amber" title="Style & scale" hint="optional">
           <div className="flex flex-wrap gap-2">
             {VIBES.map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => onChange({ vibe: option })}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${config.vibe === option ? 'border-transparent bg-gradient-to-r from-azure to-violet text-white' : 'border-ink/15 text-stone hover:border-accent hover:text-accent'}`}
+                className={`rounded-full border px-3 py-1 text-xs transition-colors ${config.vibe === option ? 'border-transparent bg-ink text-white' : 'border-ink/15 text-stone hover:border-cyan hover:text-cyan'}`}
               >
                 {option}
               </button>
