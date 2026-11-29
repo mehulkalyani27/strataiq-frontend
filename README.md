@@ -57,3 +57,12 @@ The tower store (`store/tower-store.ts`) loads `building_manifest.json`, every R
 ## Spec inspector and WebView preview
 
 Ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` (unlit, baked vertex colours) into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
+
+## Portal design
+
+The portal is pure white with animated type: each heading run keeps its own solid colour, and each area has its own hue (azure for the drawing, cyan for configuration, violet and amber for accents), with no gradients. Its hero is a live React Three Fiber scene (`components/portal/hero-render.tsx`: a parametric glass tower that builds, twists and is swept by an amber scan band); if WebGL is unavailable it shows an error panel instead. The first screen is only the hero and the drawing drop zone (`.dxf`/`.dwg`). The configuration panel (Tower, Building, Floor, style and scale) stays hidden until you press **Configure** or choose a file; one submit then creates the tower when needed and uploads. A chat panel for describing the showcase's purpose and styling is planned but not built.
+
+## Navigation motion
+
+`components/layout/nav-bar.tsx` is a white capsule with no dependency beyond React and CSS. The brand is an SVG isometric prism that draws itself as wireframe and fills in solid on hover (an SVG on purpose, so the page keeps a single WebGL context for the hero and the viewers). A rail on the bottom hairline springs to the active route and takes that route's colour (azure home, violet staging, amber showcase); a scan line sweeps the hairline on every route change; tabs show elevation tick markers and roll their letters on hover; tabs have a small magnetic pull. Everything animates `transform` and `opacity` only, pointer effects write CSS variables outside React, and `prefers-reduced-motion` turns the scan, rolls, springs and magnetism off.
+

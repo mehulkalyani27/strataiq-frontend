@@ -60,7 +60,7 @@ export function DrawingSpecInspector({ url, title, onClose }: DrawingSpecInspect
     <div role="dialog" aria-label="Drawing specification" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
       <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded-3xl border border-hairline bg-paper shadow-2xl">
         <header className="flex items-center gap-3 border-b border-hairline px-6 py-4">
-          <FileText size={18} className="text-brass" />
+          <FileText size={18} className="text-accent" />
           <div className="min-w-0 flex-1">
             <p className="eyebrow">Stage 1 · pure code, no AI</p>
             <h2 className="truncate font-display text-2xl font-light">{title}</h2>

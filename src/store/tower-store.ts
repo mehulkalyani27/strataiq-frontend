@@ -3,8 +3,7 @@ import { inventoryApi } from '../api/inventory-api'
 import { towersApi, type CreateTowerInput, type FloorPatchInput, type FloorUploadInput } from '../api/towers-api'
 import { ENV } from '../config/env'
 import { disposeTemplateGeometry } from '../engine/template-geometry'
-import type { BuildingManifest, PipelineStage, TemplateManifest, Unit } from '../types/contracts'
-import { usePortalStore } from './portal-store'
+import type { BuildingManifest, TemplateManifest, Unit } from '../types/contracts'
 
 const POLL_INTERVAL_MS = 2500
 const TOWER_STORAGE_KEY = 'strataiq.towerId'
@@ -64,14 +63,6 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
     }
   }
 
-  const syncJobStage = (building: BuildingManifest) => {
-    const portal = usePortalStore.getState()
-    if (!portal.jobLabel) return
-    const statuses = building.slots.map((slot) => slot.status)
-    const stage: PipelineStage = statuses.includes('FAILED') ? 'FAILED' : statuses.includes('PROCESSING') ? 'RECONSTRUCTING' : 'READY'
-    portal.setJob(stage, portal.jobLabel)
-  }
-
   const refresh = async (towerId: string): Promise<void> => {
     clearTimeout(pollTimer)
     try {
@@ -81,7 +72,6 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
       const active = get().activeFloor
       const activeSlot = building.slots.find((slot) => slot.floor_number === active)
       set({ building, status: 'ready', error: null, activeFloor: activeSlot?.status === 'READY' ? active : firstPlayableFloor(building) })
-      syncJobStage(building)
       if (building.slots.some((slot) => slot.status === 'PROCESSING')) {
         pollTimer = setTimeout(() => void refresh(towerId), POLL_INTERVAL_MS)
       }
@@ -139,15 +129,11 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
         set({ error: new Error('Choose a drawing to upload') })
         return
       }
-      const label = input.label || (input.floorStart === input.floorEnd ? `Floor ${input.floorStart}` : `Floors ${input.floorStart}-${input.floorEnd}`)
-      const portal = usePortalStore.getState()
-      portal.setJob('PARSING', label)
       set({ busy: true, error: null })
       try {
         await towersApi.uploadFloor(building.tower.id, { ...input, file: input.file })
         await refresh(building.tower.id)
       } catch (error) {
-        portal.setJob('FAILED', label)
         set({ error: toError(error) })
       }
       set({ busy: false })

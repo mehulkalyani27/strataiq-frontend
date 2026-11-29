@@ -8,9 +8,9 @@ export function AiDraftCard() {
   if (!audit) return null
 
   return (
-    <section className="rounded-2xl border border-brass/40 bg-brass/[0.07] p-4">
+    <section className="rounded-2xl border border-accent/40 bg-accent/[0.07] p-4">
       <div className="flex items-center justify-between">
-        <p className="eyebrow flex items-center gap-1.5 text-brass">
+        <p className="eyebrow flex items-center gap-1.5 text-accent">
           <Sparkles size={13} /> AI Art-Director Draft
         </p>
         <span className="numeric text-xs text-stone">{audit.generated_at_utc.slice(0, 10)}</span>

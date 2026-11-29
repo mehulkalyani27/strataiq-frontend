@@ -14,7 +14,7 @@ const PERSONA_LABELS: Record<string, string> = {
 const GOOD_SCORE = 0.8
 
 function scoreColor(score: number): string {
-  return score >= GOOD_SCORE ? 'bg-patina' : 'bg-brass'
+  return score >= GOOD_SCORE ? 'bg-patina' : 'bg-accent'
 }
 
 export function DesignSummaryCard() {
@@ -52,7 +52,7 @@ export function DesignSummaryCard() {
               </div>
               <p className="mt-1 text-xs text-stone">{persona.summary}</p>
               {persona.guardrail_rejections_count > 0 && (
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-brass">
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-accent">
                   <ShieldAlert size={11} /> {persona.guardrail_rejections_count} guardrail{' '}
                   {persona.guardrail_rejections_count === 1 ? 'rejection' : 'rejections'} self-corrected
                 </p>
@@ -69,7 +69,7 @@ export function DesignSummaryCard() {
             href={mlflowUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between rounded-xl border border-hairline bg-paper/70 px-3 py-2 text-sm transition-colors hover:border-brass"
+            className="flex items-center justify-between rounded-xl border border-hairline bg-paper/70 px-3 py-2 text-sm transition-colors hover:border-accent"
           >
             <span>
               <span className="eyebrow block">MLflow run</span>

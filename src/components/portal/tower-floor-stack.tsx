@@ -4,13 +4,12 @@ import { Link } from 'react-router-dom'
 import { useTowerStore } from '../../store/tower-store'
 import type { ManifestSlot } from '../../types/contracts'
 import { useShowcaseAssets } from '../../hooks/use-showcase-assets'
-import { Button } from '../ui/button'
 import { ErrorPanel } from '../ui/error-panel'
 import { DrawingSpecInspector } from './drawing-spec-inspector'
 
 const STATUS_STYLE: Record<ManifestSlot['status'], string> = {
   READY: 'border-patina/60 bg-patina/10 text-patina',
-  PROCESSING: 'border-brass/60 bg-brass/10 text-brass',
+  PROCESSING: 'border-accent/60 bg-accent/10 text-accent',
   FAILED: 'border-terracotta/60 bg-terracotta/10 text-terracotta',
   EMPTY: 'border-hairline text-stone/70',
 }
@@ -34,60 +33,16 @@ function SpecButton({ floor, label }: { floor: number; label: string }) {
   )
 }
 
-function NewTowerForm({ onDone }: { onDone: () => void }) {
-  const createTower = useTowerStore((state) => state.createTower)
-  const [name, setName] = useState('')
-  const [floors, setFloors] = useState('12')
-  const [height, setHeight] = useState('3.0')
-  const valid = name.trim().length > 0 && Number(floors) >= 1 && Number(height) >= 2
-  return (
-    <form
-      className="mb-4 grid grid-cols-[1fr_5rem_5rem_auto] items-end gap-3 rounded-2xl border border-hairline p-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void createTower({ name: name.trim(), total_floors: Math.round(Number(floors)), default_floor_height_m: Number(height), unit_prefix: 'A' })
-        onDone()
-      }}
-    >
-      <label className="block">
-        <span className="eyebrow">Tower name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full border-b border-ink/25 bg-transparent py-1 outline-none focus:border-brass" />
-      </label>
-      <label className="block">
-        <span className="eyebrow">Floors</span>
-        <input value={floors} onChange={(e) => setFloors(e.target.value.replace(/\D/g, ''))} className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 outline-none focus:border-brass" />
-      </label>
-      <label className="block">
-        <span className="eyebrow">Floor ht (m)</span>
-        <input value={height} onChange={(e) => setHeight(e.target.value.replace(/[^\d.]/g, ''))} className="numeric mt-1 w-full border-b border-ink/25 bg-transparent py-1 outline-none focus:border-brass" />
-      </label>
-      <Button type="submit" disabled={!valid}>Create</Button>
-    </form>
-  )
-}
-
 export function TowerFloorStack({ selectedFloor, onSelectFloor }: TowerFloorStackProps) {
   const building = useTowerStore((state) => state.building)
   const status = useTowerStore((state) => state.status)
   const ensureLoaded = useTowerStore((state) => state.ensureLoaded)
   const setActiveFloor = useTowerStore((state) => state.setActiveFloor)
   const error = useTowerStore((state) => state.error)
-  const [creating, setCreating] = useState(false)
   if (status === 'error') {
     return <ErrorPanel title="Tower could not be loaded" error={error} onRetry={() => void ensureLoaded()} />
   }
-  if (!building && status === 'no-tower') {
-    return (
-      <div className="glass rounded-3xl p-6 sm:p-8">
-        <p className="eyebrow">No tower yet</p>
-        <h2 className="mt-1 font-display text-3xl font-light">Create your first tower</h2>
-        <div className="mt-5">
-          <NewTowerForm onDone={() => undefined} />
-        </div>
-        {error && <ErrorPanel title="Could not create the tower" error={error} className="mt-4" />}
-      </div>
-    )
-  }
+  if (!building && status === 'no-tower') return null
   if (!building) return <div className="glass rounded-3xl p-6 text-stone">Loading the tower…</div>
 
   const built = building.slots.filter((slot) => slot.status === 'READY').length
@@ -101,11 +56,7 @@ export function TowerFloorStack({ selectedFloor, onSelectFloor }: TowerFloorStac
             {built}/{building.tower.total_floors} floors playable · {building.total_height_m.toFixed(1)} m
           </p>
         </div>
-        <Button variant="secondary" onClick={() => setCreating((value) => !value)}>
-          <Plus size={14} /> New tower
-        </Button>
       </div>
-      {creating && <div className="mt-4"><NewTowerForm onDone={() => setCreating(false)} /></div>}
       {error && <ErrorPanel title="Tower request failed" error={error} className="mt-3" />}
 
       <ol className="mt-5 max-h-[26rem] space-y-1 overflow-y-auto pe-1">
@@ -113,7 +64,7 @@ export function TowerFloorStack({ selectedFloor, onSelectFloor }: TowerFloorStac
           <li
             key={slot.floor_number}
             className={`flex items-center gap-3 rounded-2xl border px-3 py-2 transition-colors ${
-              slot.floor_number === selectedFloor ? 'border-brass bg-brass/5' : 'border-transparent hover:bg-ink/[0.03]'
+              slot.floor_number === selectedFloor ? 'border-accent bg-accent/5' : 'border-transparent hover:bg-ink/[0.03]'
             }`}
           >
             <button type="button" onClick={() => onSelectFloor(slot.floor_number)} className="min-w-0 flex-1 text-start">
