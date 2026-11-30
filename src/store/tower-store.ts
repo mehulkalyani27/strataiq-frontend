@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { inventoryApi } from '../api/inventory-api'
-import { towersApi, type CreateTowerInput, type FloorPatchInput, type FloorUploadInput } from '../api/towers-api'
+import { towersApi } from '../api/towers-api'
 import { ENV } from '../config/env'
+import { inspectSource } from '../lib/source-format'
 import { disposeTemplateGeometry } from '../engine/template-geometry'
 import type { BuildingManifest, TemplateManifest, Unit } from '../types/contracts'
 
@@ -24,9 +25,7 @@ interface TowerState {
 interface TowerActions {
   ensureLoaded: () => Promise<void>
   setActiveFloor: (floor: number) => void
-  createTower: (input: CreateTowerInput) => Promise<void>
-  uploadFloor: (input: Omit<FloorUploadInput, 'file'> & { file: File | null }) => Promise<void>
-  patchFloor: (floor: number, patch: FloorPatchInput) => Promise<void>
+  buildShowcase: (file: File) => Promise<void>
 }
 
 let pollTimer: ReturnType<typeof setTimeout> | undefined
@@ -38,6 +37,14 @@ function readStoredTowerId(): string | undefined {
     return localStorage.getItem(TOWER_STORAGE_KEY) ?? ENV.TOWER_ID
   } catch {
     return ENV.TOWER_ID
+  }
+}
+
+function rememberTowerId(towerId: string): void {
+  try {
+    localStorage.setItem(TOWER_STORAGE_KEY, towerId)
+  } catch {
+    /* storage unavailable: the building still loads for this session */
   }
 }
 
@@ -104,49 +111,20 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
 
     setActiveFloor: (floor) => set({ activeFloor: floor }),
 
-    createTower: async (input) => {
+    buildShowcase: async (file) => {
       set({ busy: true, error: null })
       try {
-        const created = await towersApi.create(input)
-        try {
-          localStorage.setItem(TOWER_STORAGE_KEY, created.id)
-        } catch {
-          /* storage unavailable: the tower still loads for this session */
-        }
+        await inspectSource(file)
+        const accepted = await towersApi.createShowcase(file)
+        rememberTowerId(accepted.tower_id)
+        clearTimeout(pollTimer)
         Object.values(get().templates).forEach(disposeTemplateGeometry)
-        set({ building: null, templates: {}, units: [], status: 'loading' })
-        await refresh(created.id)
+        set({ building: null, templates: {}, units: [], activeFloor: 1, status: 'loading' })
+        await refresh(accepted.tower_id)
       } catch (error) {
         set({ error: toError(error), status: get().building ? 'ready' : 'no-tower' })
       }
       set({ busy: false })
-    },
-
-    uploadFloor: async (input) => {
-      const { building } = get()
-      if (!building) return
-      if (!input.file) {
-        set({ error: new Error('Choose a drawing to upload') })
-        return
-      }
-      set({ busy: true, error: null })
-      try {
-        await towersApi.uploadFloor(building.tower.id, { ...input, file: input.file })
-        await refresh(building.tower.id)
-      } catch (error) {
-        set({ error: toError(error) })
-      }
-      set({ busy: false })
-    },
-
-    patchFloor: async (floor, patch) => {
-      const { building } = get()
-      if (!building) return
-      try {
-        set({ building: await towersApi.patchFloor(building.tower.id, floor, patch), error: null })
-      } catch (error) {
-        set({ error: toError(error) })
-      }
     },
   }
 })

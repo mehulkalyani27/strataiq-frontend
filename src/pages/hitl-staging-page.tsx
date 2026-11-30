@@ -2,7 +2,6 @@ import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { projectsApi } from '../api/projects-api'
-import { AlignmentAdjuster } from '../components/hitl/alignment-adjuster'
 import { OverridePanel } from '../components/hitl/override-panel'
 import { TowerGate } from '../components/layout/tower-gate'
 import { FloorSelector } from '../components/ui/floor-selector'
@@ -74,9 +73,6 @@ function StagingWorkbench({ slug }: { slug: string }) {
       {inspecting && specUrl && <DrawingSpecInspector url={specUrl} title={towerName} onClose={() => setInspecting(false)} />}
 
       <aside className="glass slide-in absolute inset-y-24 end-4 w-[22rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-3xl">
-        <div className="border-b border-hairline p-5">
-          <AlignmentAdjuster />
-        </div>
         <OverridePanel onPublish={() => void handlePublish()} publishing={publishing} />
       </aside>
 

@@ -1,14 +1,16 @@
 import { useMemo } from 'react'
+import { levelFor } from '../engine/template-geometry'
 import { useTowerStore } from '../store/tower-store'
-import type { ManifestSlot, TemplateManifest } from '../types/contracts'
+import type { ManifestSlot, TemplateLevel, TemplateManifest } from '../types/contracts'
 
 export interface ActiveFloor {
   slot: ManifestSlot
   template: TemplateManifest
+  level: TemplateLevel
   origin: [number, number, number]
 }
 
-/** The slot being viewed plus its shared template, placed at its derived elevation and alignment offset. */
+/** The floor being viewed: its slot, the storey it shows and where that storey sits in the building. */
 export function useActiveFloor(): ActiveFloor | null {
   const building = useTowerStore((state) => state.building)
   const templates = useTowerStore((state) => state.templates)
@@ -16,7 +18,8 @@ export function useActiveFloor(): ActiveFloor | null {
   return useMemo(() => {
     const slot = building?.slots.find((candidate) => candidate.floor_number === activeFloor)
     const template = slot?.template_id ? templates[slot.template_id] : undefined
-    if (!slot || !template) return null
-    return { slot, template, origin: [slot.alignment_offset_xy[0], slot.z_elevation_m, slot.alignment_offset_xy[1]] }
+    const level = template ? levelFor(template, slot?.floor_number ?? 0) : undefined
+    if (!slot || !template || !level) return null
+    return { slot, template, level, origin: [0, slot.z_elevation_m, 0] }
   }, [building, templates, activeFloor])
 }

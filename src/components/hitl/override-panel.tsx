@@ -27,7 +27,7 @@ export function OverridePanel({ onPublish, publishing }: OverridePanelProps) {
   const lighting = useLightingSpec()
   const rig = patch.lighting_rig ?? lighting?.rig ?? DEFAULT_LIGHTING_RIG
   const boundPreset = (path: string) => patch.material_bindings.find((item) => item.anchor.semantic_path === path)?.preset_id
-  const spawnPosition = patch.camera_waypoints.find((waypoint) => waypoint.id === 'spawn')?.position_xyz ?? (floor ? ([floor.template.spawn.position.x, floor.template.spawn.position.y, floor.template.spawn.position.z] as const) : null)
+  const spawnPosition = patch.camera_waypoints.find((waypoint) => waypoint.id === 'spawn')?.position_xyz ?? (floor ? ([floor.level.spawn.position.x, floor.level.spawn.position.y, floor.level.spawn.position.z] as const) : null)
 
   return (
     <div className="space-y-7 p-5">

@@ -30,7 +30,7 @@ function useOrbitFraming() {
     const geometry = templateFootprint(template)
     const low = Math.min(...built.map((slot) => slot.z_elevation_m))
     const high = Math.max(...built.map((slot) => slot.z_elevation_m + slot.floor_height_m))
-    const target = new Vector3(geometry.centerX + first.alignment_offset_xy[0], (low + high) / 2, geometry.centerZ + first.alignment_offset_xy[1])
+    const target = new Vector3(geometry.centerX, (low + high) / 2, geometry.centerZ)
     const distance = Math.max(38, (high - low) * 2.2, geometry.width * 2.1)
     return { target, home: target.clone().add(new Vector3(distance * 0.62, distance * 0.28, distance * 0.72)) }
   }, [building, templates])
@@ -39,9 +39,9 @@ function useOrbitFraming() {
 function useColliders(floor: ActiveFloor): { segments: WallSegment[]; bounds: { min: { x: number; z: number }; max: { x: number; z: number } } } {
   return useMemo(() => {
     const [ox, , oz] = floor.origin
-    const { min, max } = floor.template.bounds
+    const { min, max } = floor.level.bounds
     return {
-      segments: floor.template.wall_colliders.map((c) => [c.start[0] + ox, c.start[1] + oz, c.end[0] + ox, c.end[1] + oz] as const),
+      segments: floor.level.wall_colliders.map((c) => [c.start[0] + ox, c.start[1] + oz, c.end[0] + ox, c.end[1] + oz] as const),
       bounds: { min: { x: min.x + ox, z: min.z + oz }, max: { x: max.x + ox, z: max.z + oz } },
     }
   }, [floor])
@@ -57,12 +57,12 @@ function WalkRig({ floor }: { floor: ActiveFloor }) {
   const eyeY = floor.origin[1] + EYE_HEIGHT_M
 
   useEffect(() => {
-    const { position, yaw_degrees } = floor.template.spawn
+    const { position, yaw_degrees } = floor.level.spawn
     camera.position.set(floor.origin[0] + position.x, eyeY, floor.origin[2] + position.z)
     view.current.yaw = -MathUtils.degToRad(yaw_degrees)
     view.current.pitch = 0
     setWalkTarget(null)
-  }, [camera, floor.slot.floor_number, floor.template.template_id, eyeY, floor.origin, floor.template.spawn, setWalkTarget])
+  }, [camera, floor.slot.floor_number, floor.template.template_id, eyeY, floor.origin, floor.level.spawn, setWalkTarget])
 
   useEffect(() => {
     const canvas = gl.domElement
@@ -149,7 +149,7 @@ function TourRig({ floor }: { floor: ActiveFloor }) {
   const lookAt = useRef(new Vector3())
   const goalPosition = useMemo(() => new Vector3(), [])
   const goalLook = useMemo(() => new Vector3(), [])
-  const stops = floor.template.tour
+  const stops = floor.level.tour
 
   useEffect(() => {
     if (stops.length === 0) return

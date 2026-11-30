@@ -2,11 +2,11 @@ import { ContactShadows, Grid } from '@react-three/drei'
 import { Suspense, useEffect, useMemo } from 'react'
 import { EdgesGeometry, BoxGeometry } from 'three'
 import { useListings } from '../../hooks/use-listings'
-import { SLAB_THICKNESS_M, disposeTemplateGeometry, getTemplateGeometry, templateFootprint } from '../../engine/template-geometry'
+import { SLAB_THICKNESS_M, disposeTemplateGeometry, getLevelGeometry, levelFor, templateFootprint } from '../../engine/template-geometry'
 import { STAGING_DIMENSIONS, WALL_COLORS, materialColorFor } from '../../engine/material-palette'
 import { useSceneStore } from '../../store/scene-store'
 import { useTowerStore } from '../../store/tower-store'
-import type { ManifestSlot, TemplateManifest, UnitStatus } from '../../types/contracts'
+import type { ManifestSlot, TemplateLevel, TemplateManifest, UnitStatus } from '../../types/contracts'
 import { showcaseAssetsFor } from '../../hooks/use-showcase-assets'
 import { useActiveFloor } from '../../hooks/use-active-floor'
 import { useLightingSpec } from '../../hooks/use-lighting-spec'
@@ -50,7 +50,7 @@ function GhostFloor({ slot, width, depth, centerX, centerZ }: { slot: ManifestSl
   }, [width, depth])
   useEffect(() => () => edges.dispose(), [edges])
   return (
-    <lineSegments geometry={edges} position={[centerX + slot.alignment_offset_xy[0], slot.z_elevation_m - SLAB_THICKNESS_M / 2, centerZ + slot.alignment_offset_xy[1]]}>
+    <lineSegments geometry={edges} position={[centerX, slot.z_elevation_m - SLAB_THICKNESS_M / 2, centerZ]}>
       <lineBasicMaterial color="#b9b0a0" transparent opacity={0.55} />
     </lineSegments>
   )
@@ -58,15 +58,15 @@ function GhostFloor({ slot, width, depth, centerX, centerZ }: { slot: ManifestSl
 
 interface FloorInstanceProps {
   slot: ManifestSlot
-  template: TemplateManifest
+  level: TemplateLevel
   roofNeeded: boolean
   active: boolean
   statusByCode: Map<string, UnitStatus | null>
   modelUrl: string | null
 }
 
-function FloorInstance({ slot, template, roofNeeded, active, statusByCode, modelUrl }: FloorInstanceProps) {
-  const geometry = getTemplateGeometry(template)
+function FloorInstance({ slot, level, roofNeeded, active, statusByCode, modelUrl }: FloorInstanceProps) {
+  const geometry = getLevelGeometry(level)
   const wallColor = useSceneStore((state) => materialColorFor(state.hitlPatch, 'facade', '#cfc8ba', WALL_COLORS))
   const stagedVisible = useSceneStore((state) => state.stagedAssetsVisible)
   const stagedAssets = useSceneStore((state) => state.hitlPatch.staging_assets)
@@ -75,7 +75,7 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode, model
   const processing = slot.status === 'PROCESSING'
 
   return (
-    <group position={[slot.alignment_offset_xy[0], slot.z_elevation_m, slot.alignment_offset_xy[1]]}>
+    <group position={[0, slot.z_elevation_m, 0]}>
       <mesh position={[geometry.centerX, -SLAB_THICKNESS_M / 2, geometry.centerZ]} castShadow receiveShadow>
         <boxGeometry args={[geometry.width + 0.4, SLAB_THICKNESS_M, geometry.depth + 0.4]} />
         <meshStandardMaterial color={wallColor} roughness={0.8} transparent={processing} opacity={processing ? 0.4 : 1} />
@@ -89,11 +89,11 @@ function FloorInstance({ slot, template, roofNeeded, active, statusByCode, model
       {modelUrl && (
         <ModelErrorBoundary url={modelUrl}>
           <Suspense fallback={null}>
-            <SceneModel url={modelUrl} showCeilings={walking && active} />
+            <SceneModel url={modelUrl} node={level.glb_node} showCeilings={walking && active} />
           </Suspense>
         </ModelErrorBoundary>
       )}
-      {template.unit_shells.map((shell) => {
+      {level.unit_shells.map((shell) => {
         const code = slot.units.find((unit) => unit.local_unit_id === shell.local_id)?.unit_code
         const volume = geometry.unitVolumes.get(shell.local_id)
         if (!code || !volume) return null
@@ -167,8 +167,9 @@ export function TowerScene() {
         <meshStandardMaterial color="#e6dccb" roughness={0.9} />
       </mesh>
       {building.slots.map((slot, index) => {
-        const template = slot.template_id ? templates[slot.template_id] : undefined
-        if (!template || slot.status === 'FAILED') {
+        const template: TemplateManifest | undefined = slot.template_id ? templates[slot.template_id] : undefined
+        const level = template ? levelFor(template, slot.floor_number) : undefined
+        if (!level || slot.status === 'FAILED') {
           return <GhostFloor key={slot.floor_number} slot={slot} {...footprint} />
         }
         const above = building.slots[index + 1]
@@ -176,7 +177,7 @@ export function TowerScene() {
           <FloorInstance
             key={slot.floor_number}
             slot={slot}
-            template={template}
+            level={level}
             roofNeeded={above?.status !== 'READY'}
             active={slot.floor_number === activeFloor}
             statusByCode={statusByCode}

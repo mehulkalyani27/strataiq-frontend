@@ -35,30 +35,6 @@ export const roomSchema = z.object({
 
 export const wallColliderSchema = z.object({ start: point2Schema, end: point2Schema })
 
-export const pickShellSchema = z.object({
-  id: z.string(),
-  unit_id: z.string().nullish(),
-  mesh_name: z.string(),
-})
-
-export const bundleAssetsSchema = z.object({
-  lod0_glb: z.string(),
-  lod1_glb: z.string(),
-  lightmap_ktx2: z.string(),
-  lightmap_png: z.string(),
-})
-
-export const bundleManifestSchema = z.object({
-  version: z.string(),
-  coordinate_system: z.literal('Y_UP_METERS'),
-  spawn: z.object({ position: vec3Schema, yaw_degrees: z.number() }),
-  bounds: z.object({ min: vec3Schema, max: vec3Schema }),
-  rooms: z.array(roomSchema),
-  wall_colliders: z.array(wallColliderSchema),
-  pick_shells: z.array(pickShellSchema),
-  assets: bundleAssetsSchema,
-})
-
 export const multiAnchorKeySchema = z.object({
   global_id: z.string().nullable(),
   semantic_path: z.string().nullable(),
@@ -163,7 +139,6 @@ export const projectSchema = z.object({
   id: z.string(),
   slug: z.string(),
   lifecycle: projectLifecycleSchema,
-  manifest: bundleManifestSchema.nullable(),
 })
 
 export type PipelineStage = z.infer<typeof pipelineStageSchema>
@@ -174,9 +149,6 @@ export type RetentionMode = z.infer<typeof retentionModeSchema>
 export type Vec3 = z.infer<typeof vec3Schema>
 export type Room = z.infer<typeof roomSchema>
 export type WallCollider = z.infer<typeof wallColliderSchema>
-export type PickShell = z.infer<typeof pickShellSchema>
-export type BundleAssets = z.infer<typeof bundleAssetsSchema>
-export type BundleManifest = z.infer<typeof bundleManifestSchema>
 export type Unit = z.infer<typeof unitSchema>
 export type PipelineJob = z.infer<typeof pipelineJobSchema>
 export type Project = z.infer<typeof projectSchema>
@@ -192,18 +164,12 @@ export type PersonaAuditSummary = z.infer<typeof personaAuditSummarySchema>
 export type AiDesignAudit = z.infer<typeof aiDesignAuditSchema>
 export type HitlOverridePatch = z.infer<typeof hitlOverridePatchSchema>
 
-export const FLOOR_SCOPES = ['SINGLE_FLOOR', 'TYPICAL_FLOOR_RANGE', 'FULL_BUILDING_3D'] as const
-export const floorScopeSchema = z.enum(FLOOR_SCOPES)
-
-export const alignmentSchema = z.object({
-  offset_xy: point2Schema,
-  method: z.enum(['REFERENCE', 'CORE_CENTROID', 'WALL_GRID_VOTE', 'BBOX_CENTER', 'MANUAL']),
-  confidence: z.number().min(0).max(1),
-})
+export const SOURCE_FORMATS = ['IFC', 'DWG', 'DXF'] as const
+export const sourceFormatSchema = z.enum(SOURCE_FORMATS)
 
 export const scaleInfoSchema = z.object({
   factor_to_m: z.number().positive(),
-  method: z.enum(['HEADER', 'INFERRED', 'USER_LENGTH', 'ASSUMED']),
+  method: z.enum(['HEADER', 'INFERRED', 'ASSUMED']),
   confidence: z.number().min(0).max(1),
   needs_confirmation: z.boolean(),
 })
@@ -266,13 +232,13 @@ export const lightingSpecSchema = z.object({
   ao: z.object({ enabled: z.boolean(), radius: z.number(), intensity: z.number() }),
 })
 
-export const templateManifestSchema = z.object({
-  version: z.string(),
-  template_id: z.string(),
-  datum_source: z.string(),
-  source_origin_xy: point2Schema,
-  bbox_center_xy: point2Schema,
-  core_centroid_xy: point2Schema.nullable(),
+export const templateLevelSchema = z.object({
+  storey_id: z.string(),
+  name: z.string(),
+  floor_number: z.number().int().positive(),
+  elevation_m: z.number(),
+  height_m: z.number().positive(),
+  glb_node: z.string(),
   spawn: z.object({ position: vec3Schema, yaw_degrees: z.number() }),
   bounds: z.object({ min: vec3Schema, max: vec3Schema }),
   rooms: z.array(roomSchema),
@@ -281,10 +247,21 @@ export const templateManifestSchema = z.object({
   openings: z.array(openingSchema),
   unit_shells: z.array(unitShellSchema),
   tour: z.array(tourStopSchema),
+})
+
+export const templateManifestSchema = z.object({
+  version: z.literal('2'),
+  template_id: z.string(),
+  source_format: sourceFormatSchema,
+  schema_version: z.string(),
+  building_name: z.string(),
+  datum_source: z.string(),
+  source_origin_xy: point2Schema,
+  datum_elevation_m: z.number(),
+  core_centroid_xy: point2Schema.nullable(),
   scale: scaleInfoSchema,
-  alignment: alignmentSchema,
-  design_vibe: z.string().nullable(),
-  bake: z.object({ status: z.string(), input_sha256: z.string(), ceiling_height_m: z.number() }),
+  levels: z.array(templateLevelSchema).min(1),
+  bake: z.object({ status: z.string(), input_sha256: z.string() }),
   lighting: lightingSpecSchema,
   assets: z.record(z.string(), z.string().nullable()),
 })
@@ -299,14 +276,11 @@ export const manifestSlotSchema = z.object({
   z_elevation_m: z.number(),
   floor_height_m: z.number(),
   ceiling_height_m: z.number(),
-  alignment_offset_xy: point2Schema,
-  alignment_source: z.enum(['AUTO', 'MANUAL']),
-  unit_prefix: z.string(),
   units: z.array(z.object({ unit_code: z.string(), local_unit_id: z.string(), pick_shell_id: z.string() })),
 })
 
 export const buildingManifestSchema = z.object({
-  version: z.string(),
+  version: z.literal('2'),
   coordinate_system: z.literal('Y_UP_METERS'),
   generated_at_utc: z.string(),
   tower: z.object({
@@ -332,24 +306,17 @@ export const buildingManifestSchema = z.object({
   slots: z.array(manifestSlotSchema),
 })
 
-export const towerCreatedSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  total_floors: z.number(),
-  default_floor_height_m: z.number(),
-  unit_prefix: z.string(),
-})
-
-export const uploadAcceptedSchema = z.object({
+export const showcaseAcceptedSchema = z.object({
+  tower_id: z.string(),
   template_id: z.string(),
-  status: z.string(),
-  floor_start: z.number(),
-  floor_end: z.number(),
+  status: z.literal('QUEUED'),
+  source: z.object({ format: sourceFormatSchema, schema_version: z.string(), description: z.string() }),
 })
 
-export type FloorScope = z.infer<typeof floorScopeSchema>
+export type SourceFormat = z.infer<typeof sourceFormatSchema>
 export type TemplateManifest = z.infer<typeof templateManifestSchema>
 export type BuildingManifest = z.infer<typeof buildingManifestSchema>
 export type ManifestSlot = z.infer<typeof manifestSlotSchema>
 export type UnitShell = z.infer<typeof unitShellSchema>
-export type TemplateAlignment = z.infer<typeof alignmentSchema>
+export type TemplateLevel = z.infer<typeof templateLevelSchema>
+export type ShowcaseAccepted = z.infer<typeof showcaseAcceptedSchema>
