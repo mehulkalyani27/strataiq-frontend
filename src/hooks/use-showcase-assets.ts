@@ -17,16 +17,15 @@ export function showcaseAssetsFor(manifestPath: string | null, assets: Record<st
 }
 
 /** Generated files of the active floor's template; null for anything the studio has not produced. */
-export function useShowcaseAssets(floor?: number): ShowcaseAssets {
+export function useShowcaseAssets(): ShowcaseAssets {
   const building = useTowerStore((state) => state.building)
   const templates = useTowerStore((state) => state.templates)
   const activeFloor = useTowerStore((state) => state.activeFloor)
-  const target = floor ?? activeFloor
   return useMemo(() => {
     if (!building) return NONE
-    const templateId = building.slots.find((slot) => slot.floor_number === target)?.template_id
+    const templateId = building.slots.find((slot) => slot.floor_number === activeFloor)?.template_id
     if (!templateId) return NONE
     const entry = building.templates.find((template) => template.id === templateId)
     return showcaseAssetsFor(entry?.manifest_path ?? null, templates[templateId]?.assets)
-  }, [building, templates, target])
+  }, [building, templates, activeFloor])
 }

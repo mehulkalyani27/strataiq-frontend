@@ -1,5 +1,5 @@
 import { BufferGeometry, ExtrudeGeometry, Shape } from 'three'
-import type { TemplateManifest } from '../types/contracts'
+import type { TemplateLevel, TemplateManifest } from '../types/contracts'
 
 export const SLAB_THICKNESS_M = 0.3
 
@@ -10,21 +10,28 @@ export interface TemplateFootprint {
   centerZ: number
 }
 
-export interface TemplateGeometry extends TemplateFootprint {
+export interface LevelGeometry extends TemplateFootprint {
   unitVolumes: Map<string, BufferGeometry>
 }
 
-export function templateFootprint(template: TemplateManifest): TemplateFootprint {
-  const { min, max } = template.bounds
-  return {
-    width: max.x - min.x,
-    depth: max.z - min.z,
-    centerX: (min.x + max.x) / 2,
-    centerZ: (min.z + max.z) / 2,
-  }
+function footprintOf(bounds: readonly TemplateLevel['bounds'][]): TemplateFootprint {
+  const minX = Math.min(...bounds.map((b) => b.min.x))
+  const maxX = Math.max(...bounds.map((b) => b.max.x))
+  const minZ = Math.min(...bounds.map((b) => b.min.z))
+  const maxZ = Math.max(...bounds.map((b) => b.max.z))
+  return { width: maxX - minX, depth: maxZ - minZ, centerX: (minX + maxX) / 2, centerZ: (minZ + maxZ) / 2 }
 }
 
-const cache = new WeakMap<TemplateManifest, TemplateGeometry>()
+/** Plan extent of the whole building: the union of every storey's bounds. */
+export function templateFootprint(template: TemplateManifest): TemplateFootprint {
+  return footprintOf(template.levels.map((level) => level.bounds))
+}
+
+export function levelFor(template: TemplateManifest, floorNumber: number): TemplateLevel | undefined {
+  return template.levels.find((level) => level.floor_number === floorNumber)
+}
+
+const cache = new WeakMap<TemplateLevel, LevelGeometry>()
 
 function planShape(polygon: readonly (readonly [number, number])[]): Shape {
   const shape = new Shape()
@@ -33,26 +40,24 @@ function planShape(polygon: readonly (readonly [number, number])[]): Shape {
   return shape
 }
 
-/** Built once per template and reused by every slot that instances it; height is applied per slot via scale.y. */
-export function getTemplateGeometry(template: TemplateManifest): TemplateGeometry {
-  const cached = cache.get(template)
+/** Built once per storey; unit volume height is applied per floor via scale.y. */
+export function getLevelGeometry(level: TemplateLevel): LevelGeometry {
+  const cached = cache.get(level)
   if (cached) return cached
-
   const unitVolumes = new Map<string, BufferGeometry>()
-  for (const shell of template.unit_shells) {
+  for (const shell of level.unit_shells) {
     const volume = new ExtrudeGeometry(planShape(shell.polygon), { depth: 1, bevelEnabled: false })
     volume.rotateX(-Math.PI / 2)
     unitVolumes.set(shell.local_id, volume)
   }
-
-  const geometry: TemplateGeometry = { unitVolumes, ...templateFootprint(template) }
-  cache.set(template, geometry)
+  const geometry: LevelGeometry = { unitVolumes, ...footprintOf([level.bounds]) }
+  cache.set(level, geometry)
   return geometry
 }
 
 export function disposeTemplateGeometry(template: TemplateManifest): void {
-  const cached = cache.get(template)
-  if (!cached) return
-  cached.unitVolumes.forEach((volume) => volume.dispose())
-  cache.delete(template)
+  for (const level of template.levels) {
+    cache.get(level)?.unitVolumes.forEach((volume) => volume.dispose())
+    cache.delete(level)
+  }
 }

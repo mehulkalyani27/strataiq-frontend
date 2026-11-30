@@ -9,9 +9,11 @@ cp .env.example .env
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck
+npm test           # node:test + esbuild, no extra dependencies
+npm run build
 ```
 
-Routes: `/` builder portal, `/staging/:slug` HITL workbench, `/showcase/:slug` walkable showcase.
+Routes: `/` one-step portal, `/staging/:slug` HITL workbench, `/showcase/:slug` walkable showcase.
 
 ## Structure
 
@@ -20,7 +22,7 @@ Routes: `/` builder portal, `/staging/:slug` HITL workbench, `/showcase/:slug` w
 - `src/hooks/` data hooks; `src/store/` zustand state; `src/engine/` Three.js code with no React (geometry caches and GPU resources are disposed explicitly)
 - `src/components/ui/` reusable primitives; `src/config/env.ts` validates env at startup (the app throws if `.env` is missing)
 
-The frontend consumes only the backend API, `manifest.json` and the `HitlOverridePatch` contract. It does not know or care whether a patch was authored by Claude CLI, a cloud API, a local model or a human operator; it only shows an "AI Design Draft" badge from `ai_design_audit` and blocks publishing until a human approves it.
+The frontend consumes only the backend API, the building and template manifests and the `HitlOverridePatch` contract. It does not know or care whether a patch was authored by Claude CLI, a cloud API, a local model or a human operator; it only shows an "AI Design Draft" badge from `ai_design_audit` and blocks publishing until a human approves it.
 
 ## Design system
 
@@ -40,27 +42,30 @@ The app only talks to the backend; there is no demo mode, no seeded data and no 
 - WebGL: context creation failure (probe result) or `webglcontextlost` (event status message), with a Retry that remounts the canvas.
 - Inventory failure: shown inside the residences drawer; units without an inventory record say so instead of inventing a status.
 
-The tower id comes from `localStorage["strataiq.towerId"]` or `VITE_TOWER_ID`. With neither, the portal shows "Create your first tower" and staging/showcase point back to the portal. The Plan (floorplate) view is an explicit camera mode rendered from the template manifest; it is never selected automatically after a failure. Viewing modes: orbit, walk (click the ground or WASD, drag to look; slides along wall colliders), guided tour (stops from the template manifest) and plan.
+The building id comes from `localStorage["strataiq.towerId"]` (the last file built in the portal) or `VITE_TOWER_ID`. With neither, staging and showcase point back to the portal. The Plan (floorplate) view is an explicit camera mode rendered from the template manifest; it is never selected automatically after a failure. Viewing modes: orbit, walk (click the ground or WASD, drag to look; slides along wall colliders), guided tour (stops from the template manifest) and plan.
 
 The staging inspector also shows the multi-persona design summary (per-persona score, guardrail self-corrections, critic score), a data-lineage SHA-256 badge and a link to the MLflow run (`VITE_MLFLOW_BASE_URL`, default `http://localhost:5000`). These come from `ai_design_audit` in the patch contract; the human approval gate still controls publishing.
 
 Bundle and manifest URLs come from `VITE_CDN_BASE_URL`, which now points at the backend's local storage route (`http://localhost:8080/storage`); swap it for a CDN origin when a cloud storage provider exists.
 
-## Towers in the UI
+## One-step flow
 
-The tower store (`store/tower-store.ts`) loads `building_manifest.json`, every READY template manifest and the inventory units from the backend, and polls while floors are processing. Set `VITE_TENANT_ID` to a tenant that exists in the database. Status is one of `loading`, `no-tower`, `ready` or `error`, and `error` carries the original `ApiError`/contract error for display.
+`components/portal/showcase-launcher.tsx` is the whole portal: drop or pick one `.ifc`, `.dwg` or `.dxf` and it builds; there is no tower, floor, scope, style or scale input anywhere.
 
-- **Portal**: the floor stack lists every floor with its derived elevation and unit codes; "+" adds a floor, the upload panel picks the scope (single floor, typical range, full 3D), floors, label, design vibe, and optionally the overall length for unitless drawings. Floors can be added in any order; the others do not move.
-- **Showcase**: floors stack at their true elevations over a site grid; orbit, walk (wall-collider sliding, doorways walkable, spawn per floor), guided tour per floor, and an explicit 2D floorplate mode. Geometry is built once per template and shared by every floor that uses it. A single uploaded floor is immediately playable.
-- **HITL staging**: the alignment adjuster overlays the reference floor as a ghost; drag, type or nudge the offset, or reset to auto. Nudging never re-runs the studio.
+1. `lib/source-format.ts` checks the file in the browser (magic bytes and header/trailer, the same rules as the backend and studio): `.obj`/`.fbx`/`.stl`/`.blend`, spoofed extensions, truncated STEP files, unsupported `FILE_SCHEMA`s and pre-2000 DWG fail immediately with `SOURCE_VALIDATION_FAILED` and nothing is uploaded.
+2. `towersApi.createShowcase(file)` posts the file alone to `POST /api/v1/showcases`; a backend `422` keeps its code and message.
+3. The store (`store/tower-store.ts`, action `buildShowcase`) remembers the building id and polls the building manifest while the pipeline runs; a FAILED template shows the studio's exact reason.
+4. When READY, **Walk the building** opens `walkable_showcase.html` in a new tab with one tap (served with `Content-Security-Policy: sandbox allow-scripts`); the native viewer and `drawing_spec.md` are secondary links.
+
+The native showcase renders one slot per floor at its derived elevation; each slot shows its own storey of the template (`template.levels[]`, GLB node `level.glb_node`), so multi-storey IFC buildings stack correctly. Tests: `scripts/source-format.test.mjs` (accept, reject and spoof cases) and `scripts/one-tap-flow.test.mjs` (upload carries only the file, polling to READY, walkable URL, 422 and FAILED propagation).
 
 ## Spec inspector and WebView preview
 
-Ready floors show a document button that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
+A ready building shows a link that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
 
 ## Portal design
 
-The portal is pure white with animated type: each heading run keeps its own solid colour, and each area has its own hue (azure for the drawing, cyan for configuration, violet and amber for accents), with no gradients. Its hero is a live React Three Fiber scene (`components/portal/hero-render.tsx`: a parametric glass tower that builds, twists and is swept by an amber scan band); if WebGL is unavailable it shows an error panel instead. The first screen is only the hero and the drawing drop zone (`.dxf`/`.dwg`). The configuration panel (Tower, Building, Floor, style and scale) stays hidden until you press **Configure** or choose a file; one submit then creates the tower when needed and uploads. A chat panel for describing the showcase's purpose and styling is planned but not built.
+The portal is pure white with animated type: each heading run keeps its own solid colour, and each area has its own hue (azure for the drop zone, violet and amber for accents), with no gradients. Its hero is a live React Three Fiber scene (`components/portal/hero-render.tsx`: a parametric glass tower that builds, twists and is swept by an amber scan band); if WebGL is unavailable it shows an error panel instead. The first screen is only the hero and the drop zone (`.ifc`/`.dwg`/`.dxf`); there is no configuration panel.
 
 ## Navigation motion
 

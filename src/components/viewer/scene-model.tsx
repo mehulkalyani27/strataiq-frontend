@@ -5,6 +5,8 @@ import { ModelLoadError } from '../../lib/viewer-errors'
 
 interface SceneModelProps {
   url: string
+  /** The storey's GLB node; the model is placed by its floor, so the node's own elevation is dropped. */
+  node: string
   showCeilings: boolean
 }
 
@@ -52,10 +54,13 @@ function useModelLifetime(url: string, source: Object3D): void {
 }
 
 /** The generated `scene.glb`: PBR materials as authored, lit and shadowed by the scene lights like the WebView. */
-export function SceneModel({ url, showCeilings }: SceneModelProps) {
+export function SceneModel({ url, node, showCeilings }: SceneModelProps) {
   const { scene } = useGLTF(url)
   const model = useMemo(() => {
-    const clone = scene.clone(true)
+    const storey = scene.getObjectByName(node)
+    if (!storey) throw new ModelLoadError(url, `the model has no storey node ${node}`)
+    const clone = storey.clone(true)
+    clone.position.set(0, 0, 0)
     clone.traverse((node) => {
       if (!(node instanceof Mesh)) return
       if (node.name.startsWith('pick_')) {
@@ -71,7 +76,7 @@ export function SceneModel({ url, showCeilings }: SceneModelProps) {
       }
     })
     return clone
-  }, [scene])
+  }, [scene, node, url])
 
   useModelLifetime(url, scene)
   useEffect(() => {

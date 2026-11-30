@@ -22,7 +22,7 @@ export function FloorplateView() {
   if (!floor) {
     return <div className="flex h-full items-center justify-center text-stone">This floor has not been uploaded yet.</div>
   }
-  const { min, max } = floor.template.bounds
+  const { min, max } = floor.level.bounds
   const width = max.x - min.x + PAD_M * 2
   const depth = max.z - min.z + PAD_M * 2
   const statusOf = (code: string) => listings.find((listing) => listing.code === code)?.unit?.status ?? 'NONE'
@@ -32,7 +32,7 @@ export function FloorplateView() {
       <div className="w-full max-w-4xl">
         <p className="eyebrow text-center">{floor.slot.label} · Floorplate</p>
         <svg viewBox={`${min.x - PAD_M} ${min.z - PAD_M} ${width} ${depth}`} className="mt-4 w-full" role="img" aria-label="Floorplate">
-          {floor.template.unit_shells.map((shell) => {
+          {floor.level.unit_shells.map((shell) => {
             const code = floor.slot.units.find((unit) => unit.local_unit_id === shell.local_id)?.unit_code ?? shell.local_id
             const selected = selectedUnitId === code
             return (
@@ -50,7 +50,7 @@ export function FloorplateView() {
               </g>
             )
           })}
-          {floor.template.walls.map((wall, index) => (
+          {floor.level.walls.map((wall, index) => (
             <line key={index} x1={wall.start[0]} y1={wall.start[1]} x2={wall.end[0]} y2={wall.end[1]} stroke="#1d1b18" strokeWidth={wall.thickness} strokeLinecap="square" />
           ))}
         </svg>
