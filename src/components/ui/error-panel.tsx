@@ -15,14 +15,15 @@ function describe(error: unknown): Detail {
     return { summary: 'Template manifest fetch failed', rows: [['Manifest URL', error.manifestUrl], ...inner.rows], issues: inner.issues }
   }
   if (error instanceof ApiError) {
+    const [summary = error.message, ...lines] = error.message.split('\n')
     return {
-      summary: error.message,
+      summary,
       rows: [
         ['URL', error.url],
         ['HTTP status', error.status === 0 ? 'none (no response)' : String(error.status)],
         ...(error.code ? ([['Server code', error.code]] as [string, string][]) : []),
       ],
-      issues: [],
+      issues: lines.map((line) => line.replace(/^- /, '')).filter(Boolean),
     }
   }
   if (error instanceof ContractError) {

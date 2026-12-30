@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavigationDock } from '../components/showcase/navigation-dock'
+import { QtoScheduleButton } from '../components/showcase/qto-drawer'
 import { ResidenceDrawer } from '../components/showcase/residence-drawer'
 import { TitlePlaque } from '../components/showcase/title-plaque'
 import { TowerGate } from '../components/layout/tower-gate'
@@ -31,6 +32,9 @@ function Showcase() {
           <TitlePlaque name={towerName} />
           <ResidenceDrawer />
           <NavigationDock />
+          <div className="absolute bottom-20 start-4">
+            <QtoScheduleButton />
+          </div>
         </>
       )}
       {walkableUrl && (

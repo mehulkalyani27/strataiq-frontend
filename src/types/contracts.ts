@@ -249,6 +249,111 @@ export const templateLevelSchema = z.object({
   tour: z.array(tourStopSchema),
 })
 
+export const QTO_UNITS = ['m', 'm2', 'm3', 'kg', 'nos'] as const
+export const QTO_BASES = ['EXPLICIT_IFC', 'MEASURED', 'RULE', 'DEFAULT_CONST'] as const
+export const QTO_ELEMENT_KINDS = ['wall', 'slab', 'roof'] as const
+export const QTO_CHECK_STATUSES = ['PASS', 'FAIL'] as const
+
+export const qtoUnitSchema = z.enum(QTO_UNITS)
+export const qtoBasisSchema = z.enum(QTO_BASES)
+export const qtoElementKindSchema = z.enum(QTO_ELEMENT_KINDS)
+export const qtoCheckStatusSchema = z.enum(QTO_CHECK_STATUSES)
+
+const quantitySchema = z.number().nonnegative()
+
+export const ruleTableRefSchema = z.object({ id: z.string(), version: z.string(), sha256: z.string() })
+
+export const qtoLayerSchema = z.object({ name: z.string(), thickness_m: quantitySchema, basis: qtoBasisSchema })
+
+export const materialItemSchema = z.object({
+  item_id: z.string(),
+  description: z.string(),
+  quantity: quantitySchema,
+  unit: qtoUnitSchema,
+  formula_id: z.string(),
+  rule_id: z.string(),
+})
+
+export const qtoCheckSchema = z.object({ check_id: z.string(), status: qtoCheckStatusSchema, detail: z.string() })
+
+export const elementQtoSchema = z.object({
+  element_id: z.string(),
+  global_id: z.string().nullable(),
+  kind: qtoElementKindSchema,
+  storey_id: z.string(),
+  classification: z.string(),
+  classification_rule_id: z.string(),
+  classification_basis: qtoBasisSchema,
+  thickness_m: quantitySchema,
+  gross_area_sqm: quantitySchema,
+  deducted_area_sqm: quantitySchema,
+  net_area_sqm: quantitySchema,
+  volume_m3: quantitySchema,
+  slope_deg: z.number().nullish(),
+  true_area_sqm: quantitySchema.nullish(),
+  layers: z.array(qtoLayerSchema),
+  items: z.array(materialItemSchema),
+  checks: z.array(qtoCheckSchema),
+})
+
+export const aggregatedItemSchema = z.object({
+  item_id: z.string(),
+  description: z.string(),
+  quantity: quantitySchema,
+  unit: qtoUnitSchema,
+  formula_ids: z.array(z.string()),
+  element_count: z.number().int().nonnegative(),
+})
+
+export const qtoTotalsSchema = z.object({
+  wall_net_area_sqm: quantitySchema,
+  wall_volume_m3: quantitySchema,
+  slab_net_area_sqm: quantitySchema,
+  slab_volume_m3: quantitySchema,
+  roof_true_area_sqm: quantitySchema,
+  roof_volume_m3: quantitySchema,
+})
+
+const classCountsSchema = z.record(z.string(), z.number().int().nonnegative())
+
+export const qtoSummarySchema = z.object({
+  rule_table: ruleTableRefSchema,
+  wall_count: z.number().int().nonnegative(),
+  slab_count: z.number().int().nonnegative(),
+  roof_count: z.number().int().nonnegative(),
+  item_count: z.number().int().nonnegative(),
+  class_counts: classCountsSchema,
+  totals: qtoTotalsSchema,
+  assumption_count: z.number().int().nonnegative(),
+  warning_count: z.number().int().nonnegative(),
+})
+
+export const qtoScheduleSchema = z.object({
+  schema_version: z.literal('1'),
+  rule_table: ruleTableRefSchema,
+  strict: z.boolean(),
+  elements: z.array(elementQtoSchema),
+  aggregated: z.array(aggregatedItemSchema),
+  class_counts: classCountsSchema,
+  totals: qtoTotalsSchema,
+  assumptions: z.array(z.string()),
+  warnings: z.array(z.string()),
+})
+
+export type QtoUnit = z.infer<typeof qtoUnitSchema>
+export type QtoBasis = z.infer<typeof qtoBasisSchema>
+export type QtoElementKind = z.infer<typeof qtoElementKindSchema>
+export type QtoCheckStatus = z.infer<typeof qtoCheckStatusSchema>
+export type RuleTableRef = z.infer<typeof ruleTableRefSchema>
+export type QtoLayer = z.infer<typeof qtoLayerSchema>
+export type MaterialItem = z.infer<typeof materialItemSchema>
+export type QtoCheck = z.infer<typeof qtoCheckSchema>
+export type ElementQto = z.infer<typeof elementQtoSchema>
+export type AggregatedItem = z.infer<typeof aggregatedItemSchema>
+export type QtoTotals = z.infer<typeof qtoTotalsSchema>
+export type QtoSummary = z.infer<typeof qtoSummarySchema>
+export type QtoSchedule = z.infer<typeof qtoScheduleSchema>
+
 export const templateManifestSchema = z.object({
   version: z.literal('2'),
   template_id: z.string(),
@@ -264,6 +369,7 @@ export const templateManifestSchema = z.object({
   bake: z.object({ status: z.string(), input_sha256: z.string() }),
   lighting: lightingSpecSchema,
   assets: z.record(z.string(), z.string().nullable()),
+  qto: qtoSummarySchema.optional(),
 })
 
 export const slotStatusSchema = z.enum(['EMPTY', 'PROCESSING', 'READY', 'FAILED'])

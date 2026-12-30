@@ -107,3 +107,24 @@ test('backend rejections and pipeline failures propagate with their reasons', as
   assert.equal(failed.status, 'FAILED')
   assert.match(failed.error, /no IfcDoor/)
 })
+
+test('a remembered building that no longer exists is forgotten instead of shown as a failure', async () => {
+  const saved = new Map([['strataiq.towerId', TOWER]])
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: (k) => saved.delete(k) },
+  })
+  useTowerStore.setState({ building: null, status: 'idle', error: null, templates: {} })
+  globalThis.fetch = async () => json(404, { code: 'NOT_FOUND', message: 'resource not found' })
+  await useTowerStore.getState().ensureLoaded()
+  const state = useTowerStore.getState()
+  assert.deepEqual([state.status, state.error, state.building, state.busy], ['no-tower', null, null, false])
+  assert.equal(saved.has('strataiq.towerId'), false)
+
+  saved.set('strataiq.towerId', TOWER)
+  useTowerStore.setState({ status: 'idle' })
+  globalThis.fetch = async () => json(500, { code: 'INTERNAL', message: 'internal error' })
+  await useTowerStore.getState().ensureLoaded()
+  assert.equal(useTowerStore.getState().error.status, 500, 'other failures stay loud')
+  assert.equal(saved.has('strataiq.towerId'), true)
+})

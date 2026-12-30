@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { ApiError } from '../api/api-error'
 import { inventoryApi } from '../api/inventory-api'
 import { towersApi } from '../api/towers-api'
 import { ENV } from '../config/env'
@@ -34,9 +35,17 @@ const toError = (error: unknown): Error => (error instanceof Error ? error : new
 
 function readStoredTowerId(): string | undefined {
   try {
-    return localStorage.getItem(TOWER_STORAGE_KEY) ?? ENV.TOWER_ID
+    return localStorage.getItem(TOWER_STORAGE_KEY) ?? undefined
   } catch {
-    return ENV.TOWER_ID
+    return undefined
+  }
+}
+
+function forgetStoredTowerId(): void {
+  try {
+    localStorage.removeItem(TOWER_STORAGE_KEY)
+  } catch {
+    /* storage unavailable: nothing was remembered */
   }
 }
 
@@ -99,13 +108,21 @@ export const useTowerStore = create<TowerState & TowerActions>((set, get) => {
 
     ensureLoaded: async () => {
       if (get().building || get().status === 'loading') return
-      const towerId = readStoredTowerId()
+      const remembered = readStoredTowerId()
+      const towerId = remembered ?? ENV.TOWER_ID
       if (!towerId) {
         set({ status: 'no-tower', error: null })
         return
       }
       set({ status: 'loading', busy: true, error: null })
       await refresh(towerId)
+      const { error } = get()
+      // A building this browser remembers may have been deleted since; that is not a failure, so start fresh.
+      // A VITE_TOWER_ID that does not exist is a configuration error and stays visible.
+      if (remembered && error instanceof ApiError && error.status === 404) {
+        forgetStoredTowerId()
+        set({ status: 'no-tower', error: null, building: null })
+      }
       set({ busy: false })
     },
 

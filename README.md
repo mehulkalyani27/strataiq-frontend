@@ -59,6 +59,10 @@ Bundle and manifest URLs come from `VITE_CDN_BASE_URL`, which now points at the 
 
 The native showcase renders one slot per floor at its derived elevation; each slot shows its own storey of the template (`template.levels[]`, GLB node `level.glb_node`), so multi-storey IFC buildings stack correctly. Tests: `scripts/source-format.test.mjs` (accept, reject and spoof cases) and `scripts/one-tap-flow.test.mjs` (upload carries only the file, polling to READY, walkable URL, 422 and FAILED propagation).
 
+## Engineering & Material Schedule
+
+The showcase has an **Engineering & Material Schedule** button (bottom-left) that opens a drawer (`components/showcase/qto-drawer.tsx`) with the deterministic quantity take-off from `GET /api/v1/projects/{id}/qto` (`api/qto-api.ts`, `store/qto-store.ts`, contract `qtoScheduleSchema`): classified element counts, totals, an element table with expandable layers and material items, the aggregated bill of quantities, assumptions, warnings and failed checks, and the rule table id, version and sha256. A 404 shows "No quantity schedule for this build — rebuild the project"; any other failure or a payload that breaks the contract shows the error panel. Test: `scripts/qto-contract.test.mjs`.
+
 ## Spec inspector and WebView preview
 
 A ready building shows a link that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
