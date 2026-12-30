@@ -1,77 +1,62 @@
-# strataiq-frontend
+# StrataIQ IFC Viewer
 
-Vite + React 19 + TypeScript (strict) + Three.js.
+Open a single STEP-encoded IFC file locally. Drop it on the page or use **Browse files**. Left drag orbits, right drag pans, and the wheel zooms. Use the floating toolbar to zoom or select **Fit** to reset the camera. **Close** releases the model before opening another.
 
-## Run
+The interactive building on the dropzone is a procedural Three.js preview, separate from any IFC file. Drag to rotate and tilt, or click/tap to split and reassemble its floors. With keyboard focus, use the left/right arrows and Enter or Space. Dragging a file over the page temporarily separates the storeys. The preview stops on file open, pauses in hidden tabs and respects reduced motion.
 
-```sh
-cp .env.example .env
-npm install
-npm run dev        # http://localhost:5173
-npm run typecheck
-npm test           # node:test + esbuild, no extra dependencies
-npm run build
-```
+## Model hierarchy
 
-Routes: `/` one-step portal, `/staging/:slug` HITL workbench, `/showcase/:slug` walkable showcase.
+Use the panel button beside the filename to open or collapse the model tree. On wide screens the tree opens automatically. Expand storeys, rooms and assemblies, or search rendered elements by name, IFC class or Express ID. The tree uses the IFC containment, aggregation and nesting relationships. Branch counts indicate direct children.
 
-## Structure
+Select an element in the tree or on the model to highlight it in both views. The open tree expands and scrolls to the active element. On smaller screens it closes after selection to keep the model visible. Ctrl/⌘ selection works across both views. Hidden rows stay disabled until their geometry is visible again.
 
-- `src/types/contracts.ts` zod schemas and inferred types (single source for API contracts)
-- `src/api/` typed HTTP client, `ApiError`, one module per resource
-- `src/hooks/` data hooks; `src/store/` zustand state; `src/engine/` Three.js code with no React (geometry caches and GPU resources are disposed explicitly)
-- `src/components/ui/` reusable primitives; `src/config/env.ts` validates env at startup (the app throws if `.env` is missing)
+Each building and storey row has a **Select all** button that selects every element under it, including those in rooms and assemblies. Hide, Isolate and Zoom to then apply to the whole floor or building. Ctrl/⌘ adds or removes a floor. Only visible elements are selected. After isolating a floor, use **Restore all** before selecting another. Elements placed directly on the building or site belong to no floor.
 
-The frontend consumes only the backend API, the building and template manifests and the `HitlOverridePatch` contract. It does not know or care whether a patch was authored by Claude CLI, a cloud API, a local model or a human operator; it only shows an "AI Design Draft" badge from `ai_design_audit` and blocks publishing until a human approves it.
+## Inspecting elements
 
-## Design system
+Click or tap a visible surface to highlight the whole IFC element. The properties panel opens on the right, or below the model on phones. Expand or collapse individual sections and filter by group, property name or value. **Type** marks inherited data. The inspector shows populated attributes, property sets, quantities, material layers, classifications and spatial context when present. References to placement and geometry are shown by IFC class and Express ID.
 
-A light, architectural "atelier" look rather than dark-mode SaaS: warm limestone and travertine neutrals, ink text, a single brass accent, patina green for availability. Newsreader (display serif) is paired with Hanken Grotesk (UI) and IBM Plex Mono (numerals, eyebrows); IBM Plex Sans Arabic takes over when the language is `AR` and the layout flips to RTL through logical `start`/`end` utilities. Tokens live in `src/index.css` (`@theme`).
+Collapse the panel to keep the highlight while viewing more of the model. Click another element to switch, or click empty space, press Escape or use **Clear selection** to deselect. Escape clears an active filter first. Orbit and pan gestures do not change selection. Reference lines are visual guides and do not intercept picks.
 
-The 3D viewport is the hero on staging and showcase: floating frosted-glass HUD panels, a bottom navigation dock, staggered rise-in motion (disabled under `prefers-reduced-motion`). The scene renders the generated `scene.glb` with its own PBR materials, lit in real time from the studio's resolved `lighting` block in the template manifest (`SceneLighting`: ACES tone mapping, environment, hemisphere fill, one shadow-casting sun, room lights while walking) and responds to the `HitlOverridePatch` state of the inspector: sun elevation, colour temperature, exposure and the lighting moods re-derive the lighting live (`engine/lighting.ts` mirrors the studio's formula; `npm run check:lighting` verifies the match against shared vectors). Walk mode adds a GTAO ambient-occlusion pass that turns itself off, with a visible note, on software rendering, touch devices or a low frame rate.
+Hold **Ctrl** or **⌘** and click to add or remove elements. A plain click replaces the selection. The sidebar shows the selection count and lets you choose an Express ID to inspect its properties. Hide, Isolate and Zoom to apply to the entire group.
 
-## Live-only operation and explicit errors
+### Visibility and camera controls
 
-The app only talks to the backend; there is no demo mode, no seeded data and no automatic fallback view. Anything that cannot be loaded is shown as an error panel (`components/ui/error-panel.tsx`) with the exact reason:
+- **Hide** removes the selected element and its reference lines from view. Click through to select the elements behind it. The last visible element stays available, except when hiding a whole floor or building.
+- **Isolate** shows only the selection. Press it again to return to the previous visibility state, including earlier hides.
+- **Zoom to** centers the orbit on the selected element and frames all its parts at the current angle. **Fit** resets the camera to show all currently visible elements.
+- **Restore all** in the upper left clears hides and isolation, even after deselection. It preserves the current camera position. Use **Fit** afterward for an overview.
 
-- Backend unreachable: a banner under the nav names the `/health` URL and the network or HTTP error (polled every 8 s).
-- API failure: request URL, HTTP status (or "no response"), and the server `code`/`message` from the error envelope (`ApiError`).
-- Template manifest fetch failure: manifest URL plus the underlying HTTP or contract error.
-- Contract validation failure: URL and every zod issue (`path: message`).
-- `scene.glb` load failure: model URL and loader error. A READY floor whose template has no `scene_glb` asset shows "Model not generated" naming the missing asset, templates and floors; nothing is drawn in its place.
-- WebGL: context creation failure (probe result) or `webglcontextlost` (event status message), with a Retry that remounts the canvas.
-- Inventory failure: shown inside the residences drawer; units without an inventory record say so instead of inventing a status.
+These actions affect the active view only. Closing the model clears all visibility changes.
 
-The building id comes from `localStorage["strataiq.towerId"]` (the last file built in the portal) or `VITE_TOWER_ID`. With neither, staging and showcase point back to the portal. The Plan (floorplate) view is an explicit camera mode rendered from the template manifest; it is never selected automatically after a failure. Viewing modes: orbit, walk (click the ground or WASD, drag to look; slides along wall colliders), guided tour (stops from the template manifest) and plan.
+## Development
 
-The staging inspector also shows the multi-persona design summary (per-persona score, guardrail self-corrections, critic score), a data-lineage SHA-256 badge and a link to the MLflow run (`VITE_MLFLOW_BASE_URL`, default `http://localhost:5000`). These come from `ai_design_audit` in the patch contract; the human approval gate still controls publishing.
+Use Node 22.12+ and npm. Run `npm ci` then `npm run dev`. Open http://localhost:3000. No environment variables, Rust server, storage or API keys are required.
 
-Bundle and manifest URLs come from `VITE_CDN_BASE_URL`, which now points at the backend's local storage route (`http://localhost:8080/storage`); swap it for a CDN origin when a cloud storage provider exists.
+The Next.js client loads Three.js on demand and sends the selected File to a dedicated Web-IFC worker. The worker sends transferable geometry batches back to the renderer. Files are never uploaded or persisted. The test fixture `public/sample-building.ifc` derives from the StrataIQ IFC4 fixture at backend revision 82fd6ad, with surface styles added.
 
-## One-step flow
+After the geometry worker exits, the first selection starts a separate Web-IFC worker that reads the original local file and indexes relationships. Subsequent selections send just an Express ID. Closing the model releases both the scene resources and the inspector worker. A failed property read leaves the model usable.
 
-`components/portal/showcase-launcher.tsx` is the whole portal: drop or pick one `.ifc`, `.dwg` or `.dxf` and it builds; there is no tower, floor, scope, style or scale input anywhere.
+The dev and build scripts bundle the worker with esbuild and copy the matching single-thread WASM binary to public/wasm under the pinned web-ifc version. After editing worker code, rerun `npm run prepare:viewer` and reopen the file. Deploy the generated public assets with the build. Serve the application at the site root.
 
-1. `lib/source-format.ts` checks the file in the browser (magic bytes and header/trailer, the same rules as the backend and studio): `.obj`/`.fbx`/`.stl`/`.blend`, spoofed extensions, truncated STEP files, unsupported `FILE_SCHEMA`s and pre-2000 DWG fail immediately with `SOURCE_VALIDATION_FAILED` and nothing is uploaded.
-2. `towersApi.createShowcase(file)` posts the file alone to `POST /api/v1/showcases`; a backend `422` keeps its code and message.
-3. The store (`store/tower-store.ts`, action `buildShowcase`) remembers the building id and polls the building manifest while the pipeline runs; a FAILED template shows the studio's exact reason.
-4. When READY, **Walk the building** opens `walkable_showcase.html` in a new tab with one tap (served with `Content-Security-Policy: sandbox allow-scripts`); the native viewer and `drawing_spec.md` are secondary links.
+## Verification
 
-The native showcase renders one slot per floor at its derived elevation; each slot shows its own storey of the template (`template.levels[]`, GLB node `level.glb_node`), so multi-storey IFC buildings stack correctly. Tests: `scripts/source-format.test.mjs` (accept, reject and spoof cases) and `scripts/one-tap-flow.test.mjs` (upload carries only the file, polling to READY, walkable URL, 422 and FAILED propagation).
+- `npm run typecheck` checks strict TypeScript.
+- `npm run build` followed by `npm start` serves the production build.
+- Run `npm test` with a running server and local Google Chrome. Set VIEWER_URL if the origin differs from http://127.0.0.1:3000. The Playwright test uses a temporary browser profile. Set SCREEN_DIR to save screenshots.
 
-## Engineering & Material Schedule
+## IFC geometry
 
-The showcase has an **Engineering & Material Schedule** button (bottom-left) that opens a drawer (`components/showcase/qto-drawer.tsx`) with the deterministic quantity take-off from `GET /api/v1/projects/{id}/qto` (`api/qto-api.ts`, `store/qto-store.ts`, contract `qtoScheduleSchema`): classified element counts, totals, an element table with expandable layers and material items, the aggregated bill of quantities, assumptions, warnings and failed checks, and the rule table id, version and sha256. A 404 shows "No quantity schedule for this build — rebuild the project"; any other failure or a payload that breaks the contract shows the error panel. Test: `scripts/qto-contract.test.mjs`.
+Use the **Reference lines** toolbar button to inspect axes and footprints through the solid model. The worker triangulates bodies and reads curve representations in a second pass. The overlay is off initially and does not change the camera bounds or physical element count. Empty extrusions on multi-part hosts with opening cuts are reported separately. An empty result does not justify drawing an uncut solid.
 
-## Spec inspector and WebView preview
+For the two IFC2X3 regression files, set `IFC_ARCHITECTURE` and `IFC_OFFICE` to their local paths before running `npm test`. The optional checks exercise the solid view, curve overlay, picking, property values, hiding, isolation, camera framing and pixel comparisons after restoring visibility for both models. The standard tests always include a wall with separate axis and body representations.
 
-A ready building shows a link that opens `drawing_spec.md` in a read-only inspector (collapsible sections, copy, download). The Showcase and HITL Staging pages get a Native/WebView toggle: Native loads the generated `scene.glb` into the tower scene; WebView embeds `walkable_showcase.html` in an `<iframe sandbox="allow-scripts">` and keeps its floor in step with the selector. Neither control appears for a template that has not produced those files.
+## Limits
 
-## Portal design
+Requires WebGL 2. The provisional 50 MiB input, 256 MiB extracted-buffer and 100,000 placement limits are guardrails. Device memory or GPU resources may run out earlier. The preview omits space volumes and opening cutters. The reference layer supports Web-IFC line strips in Axis and FootPrint representations with supported SI length units. Arbitrary annotations and point clouds are outside its scope. It does not validate IFC conformance. Reloading clears the session.
 
-The portal is pure white with animated type: each heading run keeps its own solid colour, and each area has its own hue (azure for the drop zone, violet and amber for accents), with no gradients. Its hero is a live React Three Fiber scene (`components/portal/hero-render.tsx`: a parametric glass tower that builds, twists and is swept by an amber scan band); if WebGL is unavailable it shows an error panel instead. The first screen is only the hero and the drop zone (`.ifc`/`.dwg`/`.dxf`); there is no configuration panel.
+## Interface conventions
 
-## Navigation motion
+Use lime for primary actions and model status, cyan for secondary controls and focus. Keep accents out of the IFC materials. The shared theme in `src/app/globals.css` defines neutral surfaces, text contrast, spacing, typography, motion and control states. Use `.btn` with `.primary`, `.secondary` or `.icon` for controls and `.panel` for floating surfaces. Geist is served locally. Honor reduced-motion preferences and keep UI animation outside the Three.js render loop.
 
-`components/layout/nav-bar.tsx` is a white capsule with no dependency beyond React and CSS. The brand is an SVG isometric prism that draws itself as wireframe and fills in solid on hover (an SVG on purpose, so the page keeps a single WebGL context for the hero and the viewers). A rail on the bottom hairline springs to the active route and takes that route's colour (azure home, violet staging, amber showcase); a scan line sweeps the hairline on every route change; tabs show elevation tick markers and roll their letters on hover; tabs have a small magnetic pull. Everything animates `transform` and `opacity` only, pointer effects write CSS variables outside React, and `prefers-reduced-motion` turns the scan, rolls, springs and magnetism off.
-
+On smaller screens actions stack. The camera toolbar moves to the side in short landscape views. The indeterminate loading bar accompanies real processing stages and throttled geometry counts because the total work is unknown.
