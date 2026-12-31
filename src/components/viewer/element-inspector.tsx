@@ -71,7 +71,7 @@ export function ElementInspector({
         <div className="element-actions" role="group" aria-label="Selection actions">
           <button className="btn" disabled={allVisibleSelected && !group} onClick={onHide}
             title={allVisibleSelected && !group ? 'Keep one element visible' : 'Hide selection'}><EyeOff />Hide</button>
-          <button className="btn" aria-pressed={isolated} disabled={allVisibleSelected && !isolated} onClick={onIsolate}
+          <button className="btn" aria-pressed={isolated} disabled={allVisibleSelected && !isolated && !group} onClick={onIsolate}
             title={isolated ? 'Exit isolation' : 'Show only the selection'}><Focus />Isolate</button>
           <button className="btn" aria-label="Zoom to selection" title="Zoom to selection" onClick={onZoom}>
             <ScanSearch />Zoom to

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { Box, Building2, ChevronRight, EyeOff, FolderTree, Layers, MapPin, PanelLeftClose, Search, SquareDashedMousePointer } from 'lucide-react'
+import { Box, Building2, ChevronRight, EyeOff, FolderTree, Layers, MapPin, PanelLeftClose, Search } from 'lucide-react'
 import type { HierarchyItem } from '../../engine/ifc/messages'
 import type { Selection } from '../../engine/ifc/viewer-session'
 
@@ -56,7 +56,7 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
       ancestor = ancestor.parentElement?.closest('details') ?? null
     }
     row.scrollIntoView({ block: 'nearest' })
-  }, [open, active, query, selection?.ids])
+  }, [open, active, query, selection?.ids, selection?.group])
 
   function element(item: HierarchyItem) {
     const { id, name, type } = item
@@ -81,7 +81,9 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
     const visible = ids.filter(id => !hidden?.has(id))
     const label = 'Select all elements in ' + item.name
     function select(toggle: boolean) { onSelectGroup(visible, item.name, toggle) }
-    return <button className="btn icon tree-select" aria-label={label} title={label + ' (' + visible.length + ')'}
+    const Icon = icons[item.type]
+    const count = visible.length === ids.length ? String(ids.length) : visible.length + '/' + ids.length
+    return <button className="tree-select" aria-label={label} title={label + ' · ' + count + ' visible'}
       disabled={!visible.length} aria-pressed={visible.length > 0 && visible.every(id => selected.has(id))}
       onContextMenu={event => {
         if (event.ctrlKey && event.button === 0 && visible.length) {
@@ -90,7 +92,7 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
         }
       }}
       onClick={event => select(event.ctrlKey || event.metaKey)}>
-      <SquareDashedMousePointer />
+      <Icon /><span className="truncate">{item.name}</span><small>{count}</small>
     </button>
   }
 
@@ -102,7 +104,9 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
     if (!group) return <div key={item.id} className="tree-empty" title={title}><Icon /><span className="truncate">{item.name}</span></div>
     const ids = members.get(item.id)
     const node = <details key={item.id} open={['IfcProject', 'IfcSite', 'IfcBuilding'].includes(item.type)}>
-      <summary title={title}><ChevronRight /><Icon /><span className="truncate">{item.name}</span><small>{group.length}</small></summary>
+      {ids?.length
+        ? <summary className="tree-disclosure" aria-label={'Expand or collapse ' + item.name} title={title}><ChevronRight /></summary>
+        : <summary title={title}><ChevronRight /><Icon /><span className="truncate">{item.name}</span><small>{group.length}</small></summary>}
       <div className="tree-branch">
         {item.rendered && element(item)}
         {group.map(branch)}
@@ -111,7 +115,7 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
     return ids?.length ? <div key={item.id} className="tree-group">{node}{selectAll(item, ids)}</div> : node
   }
 
-  const matches = query ? items.filter(item => item.rendered &&
+  const matches = query ? items.filter(item => (item.rendered || members.get(item.id)?.length) &&
     (item.type + ' ' + item.name + ' #' + item.id).toLowerCase().includes(query)) : []
   return <aside className="hierarchy" aria-label="Model hierarchy" id="model-hierarchy" hidden={!open}>
     <div className="inspector-head">
@@ -123,7 +127,10 @@ export function ModelHierarchy({ items, open, filter, setFilter, selection, hidd
         value={filter} onChange={event => setFilter(event.target.value)} />
     </label>
     <div className="tree-list" ref={list}>
-      {query ? matches.length ? matches.map(element) : <p>No matching elements</p> : children.get(null)?.map(branch)}
+      {query ? matches.length ? matches.map(item => {
+        const ids = members.get(item.id)
+        return ids?.length ? <div key={item.id}>{selectAll(item, ids)}</div> : element(item)
+      }) : <p>No matching elements</p> : children.get(null)?.map(branch)}
     </div>
   </aside>
 }

@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Box, Eye, Minus, PanelLeft, Plus, Scan, Waypoints, X } from 'lucide-react'
+import { Box, Eye, ListOrdered, Minus, PanelLeft, Plus, Scan, Waypoints, X } from 'lucide-react'
 import { createSession, type Selection, type Status } from '../../engine/ifc/viewer-session'
 import type { Visibility, VisibilityAction } from '../../engine/ifc/scene'
+import type { Sequence } from '../../engine/ifc/sequence'
 import { ElementInspector } from './element-inspector'
 import { ModelHierarchy } from './model-hierarchy'
 import { FileDropzone } from './file-dropzone'
+import { SequencePlayer } from './sequence-player'
 
 export function IfcViewer() {
   const host = useRef<HTMLDivElement>(null)
@@ -19,6 +21,7 @@ export function IfcViewer() {
   const [treeSearch, setTreeSearch] = useState('')
   const [dragging, setDragging] = useState(false)
   const [references, setReferences] = useState(false)
+  const [order, setOrder] = useState<Sequence | 'loading' | 'error' | null>(null)
   const ready = status.state === 'ready'
   const curves = ready ? visibility?.curves ?? status.report.curves : 0
   const allVisibleSelected = ready && selection?.ids.length === status.elements - (visibility?.hidden ?? 0)
@@ -26,6 +29,15 @@ export function IfcViewer() {
 
   function changeVisibility(action: VisibilityAction) {
     setVisibility(session.current?.setVisibility(action) ?? null)
+  }
+
+  async function toggleOrder() {
+    if (order) return setOrder(null)
+    if (status.state !== 'ready') return
+    setOrder('loading')
+    const next = await session.current?.sequence(status.hierarchy).catch(() => null)
+    // The panel may have been closed, or the model replaced, while waiting.
+    setOrder(current => current === 'loading' ? next?.steps.length ? next : 'error' : current)
   }
 
   useEffect(() => {
@@ -37,6 +49,7 @@ export function IfcViewer() {
       }
       setVisibility(null)
       setSelection(null)
+      setOrder(null)
       setStatus(next)
     }, next => {
       if (next?.info === undefined) {
@@ -116,8 +129,16 @@ export function IfcViewer() {
               <Eye />Restore all
             </button>
           </div>}
+        {ready && order && (typeof order === 'string'
+          ? <div className="player panel" role="status">{order === 'loading' ? 'Working out the build order…'
+            : 'Couldn’t get the build order. Check that the backend is running, then try again.'}</div>
+          : <SequencePlayer sequence={order} items={status.hierarchy} onClose={() => setOrder(null)}
+            onShow={(shown, current) => session.current?.showStep(shown, current)} />)}
         {ready &&
           <div className="toolbar panel" role="group" aria-label="Camera">
+            <button className="btn build-order" aria-label="Build order" title="Play the suggested build order" aria-pressed={order !== null}
+              onClick={() => void toggleOrder()}><ListOrdered /><span>Build order</span></button>
+            <span className="separator" />
             {status.report.curves > 0 && <>
               <button className="btn icon" aria-label="Reference lines" aria-pressed={references}
                 title={curves + ' reference curves · Toggle axes and footprints'}

@@ -6,11 +6,11 @@ The interactive building on the dropzone is a procedural Three.js preview, separ
 
 ## Model hierarchy
 
-Use the panel button beside the filename to open or collapse the model tree. On wide screens the tree opens automatically. Expand storeys, rooms and assemblies, or search rendered elements by name, IFC class or Express ID. The tree uses the IFC containment, aggregation and nesting relationships. Branch counts indicate direct children.
+Use the panel button beside the filename to open or collapse the model tree. On wide screens the tree opens automatically. Expand storeys, rooms and assemblies, or search rendered elements by name, IFC class or Express ID. The tree uses the IFC containment, aggregation and nesting relationships. Building and storey counts include all rendered descendants. When some are hidden, the count shows visible elements over total elements. Other branch counts indicate direct children.
 
 Select an element in the tree or on the model to highlight it in both views. The open tree expands and scrolls to the active element. On smaller screens it closes after selection to keep the model visible. Ctrl/⌘ selection works across both views. Hidden rows stay disabled until their geometry is visible again.
 
-Each building and storey row has a **Select all** button that selects every element under it, including those in rooms and assemblies. Hide, Isolate and Zoom to then apply to the whole floor or building. Ctrl/⌘ adds or removes a floor. Only visible elements are selected. After isolating a floor, use **Restore all** before selecting another. Elements placed directly on the building or site belong to no floor.
+Click a building or storey name to select its visible elements, including those in rooms and assemblies. The arrow beside the name expands or collapses the branch. Search also supports building and storey names. Hide, Isolate and Zoom to then apply to the whole floor or building. Ctrl/⌘ adds or removes a floor. Only visible elements are selected. After isolating a floor, use **Restore all** before selecting another. Elements placed directly on the building or site belong to no floor.
 
 ## Inspecting elements
 
@@ -29,9 +29,15 @@ Hold **Ctrl** or **⌘** and click to add or remove elements. A plain click repl
 
 These actions affect the active view only. Closing the model clears all visibility changes.
 
+## Build order
+
+**Build order** in the floating toolbar plays a suggested construction sequence: the structure from the ground up, then windows and doors, finishes, and furniture and services. The part being built is orange. Play, step or drag the slider; close the panel to show the whole model again. It is a draft to check, not a schedule.
+
+The order comes from the Rust service in `../strataiq-backend`, so start it with `cargo run --release`. The viewer sends it each element's ID, class, storey and bounding box, never the file. Next forwards `/api` to `127.0.0.1:4000`.
+
 ## Development
 
-Use Node 22.12+ and npm. Run `npm ci` then `npm run dev`. Open http://localhost:3000. No environment variables, Rust server, storage or API keys are required.
+Use Node 22.12+ and npm. Run `npm ci` then `npm run dev`. Open http://localhost:3000. No environment variables, storage or API keys are required. Only **Build order** needs the Rust service.
 
 The Next.js client loads Three.js on demand and sends the selected File to a dedicated Web-IFC worker. The worker sends transferable geometry batches back to the renderer. Files are never uploaded or persisted. The test fixture `public/sample-building.ifc` derives from the StrataIQ IFC4 fixture at backend revision 82fd6ad, with surface styles added.
 

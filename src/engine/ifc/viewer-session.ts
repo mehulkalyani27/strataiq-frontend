@@ -1,5 +1,6 @@
 import { dependencies } from '../../../package.json'
 import { validateFile } from './validate-file'
+import { requestSequence } from './sequence'
 import type { Batch, GeometryReport, HierarchyItem, InspectRequest, InspectResult, WorkerEvent } from './messages'
 import type { createScene, VisibilityAction } from './scene'
 
@@ -146,6 +147,8 @@ export function createSession(host: HTMLElement, notify: (status: Status) => voi
     zoomToSelection: () => scene?.zoomToSelection(),
     setVisibility: (action: VisibilityAction) => scene?.setVisibility(action) ?? null,
     showReferences: (visible: boolean) => scene?.showReferences(visible),
+    sequence: (hierarchy: HierarchyItem[]) => requestSequence(hierarchy, scene?.boxes() ?? [], job?.signal),
+    showStep: (shown: Set<number> | null, current?: number[]) => scene?.showStep(shown, current),
     zoom: (factor: number) => scene?.zoom(factor),
     clear() {
       dispose()

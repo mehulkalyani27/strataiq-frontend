@@ -30,6 +30,14 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
   const selection = createSelection(canvas, camera, render, id => elements.get(id)!.parts, onSelect)
   const hidden = new Set<number>()
   let isolated: Set<number> | null = null
+  // Build order playback is a second filter on top of hide and isolate.
+  let built: Set<number> | null = null
+  const building = new Map<Part, THREE.MeshStandardMaterial>()
+  const buildingMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffa53d, emissive: 0x5c3300, side: THREE.DoubleSide, roughness: .65,
+  })
+  const kept = (id: number) => isolated ? isolated.has(id) : !hidden.has(id)
+  const visible = (id: number) => kept(id) && (!built || built.has(id))
   let ranges: CurveRange[] = []
   let references: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | undefined
 
@@ -67,6 +75,34 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
     return curves
   }
 
+  function applyVisibility() {
+    for (const [id, element] of elements) {
+      const show = visible(id)
+      for (const mesh of element.parts) mesh.visible = show
+    }
+    return updateReferences(visible)
+  }
+
+  function showStep(shown: Set<number> | null, current: number[] = []) {
+    // Selection swaps materials too, so release it before swapping ours.
+    selection.clear()
+    for (const [part, material] of building) part.material = material
+    building.clear()
+    built = shown
+    for (const id of current) {
+      for (const part of elements.get(id)?.parts ?? []) {
+        building.set(part, part.material)
+        part.material = buildingMaterial
+      }
+    }
+    applyVisibility()
+    render()
+  }
+
+  function boxes() {
+    return [...elements].map(([id, { bounds }]) => ({ id, min: bounds.min.toArray(), max: bounds.max.toArray() }))
+  }
+
   function setVisibility(action: VisibilityAction): Visibility | null {
     const ids = selection.ids
     const visibleCount = isolated?.size ?? elements.size - hidden.size
@@ -77,7 +113,7 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
     } else if (action === 'isolate' && ids.size) {
       // Picks are always visible. A selection covering the isolated group exits it.
       if (isolated?.size === ids.size) isolated = null
-      else if (ids.size < visibleCount) isolated = new Set(ids)
+      else if (selection.group || ids.size < visibleCount) isolated = new Set(ids)
     } else if (action === 'hide' && ids.size && (selection.group || ids.size < visibleCount)) {
       // A floor or building may empty the view. Single picks keep one element visible.
       for (const id of ids) {
@@ -87,18 +123,15 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
       clearSelection = true
     }
 
-    const visible = (id: number) => isolated ? isolated.has(id) : !hidden.has(id)
     const hiddenIds = new Set<number>()
-    for (const [id, element] of elements) {
-      const show = visible(id)
-      if (!show) hiddenIds.add(id)
-      for (const mesh of element.parts) mesh.visible = show
+    for (const id of elements.keys()) {
+      if (!kept(id)) hiddenIds.add(id)
     }
-    const curves = updateReferences(visible)
+    const curves = applyVisibility()
     if (clearSelection) selection.clear()
     else render()
     const count = hiddenIds.size
-    return count ? { hiddenIds, hidden: count, isolated: !!isolated?.size, curves } : null
+    return count || isolated ? { hiddenIds, hidden: count, isolated: !!isolated?.size, curves } : null
   }
 
   function add({ shapes: incoming, placements }: Batch) {
@@ -209,7 +242,7 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
   canvas.addEventListener('webglcontextlost', onLoss)
 
   return {
-    add, fit, addReferences, zoomToSelection, setVisibility, inspect: selection.inspect, clearSelection: selection.clear,
+    add, fit, addReferences, zoomToSelection, setVisibility, showStep, boxes, inspect: selection.inspect, clearSelection: selection.clear,
     selectElement(id: number, toggle: boolean) {
       if (elements.get(id)?.parts[0].visible) selection.select(id, toggle)
     },
@@ -237,6 +270,7 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
       references?.material.dispose()
       shapes.forEach(g => g.dispose())
       materials.forEach(m => m.dispose())
+      buildingMaterial.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()
