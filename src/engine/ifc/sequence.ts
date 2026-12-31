@@ -1,6 +1,6 @@
 import type { HierarchyItem } from './messages'
 
-export type StepKind = 'foundations' | 'reinforcement' | 'walls' | 'beams' | 'slabs' | 'openings' | 'finishes' | 'fitout'
+export type StepKind = 'foundations' | 'reinforcement' | 'walls' | 'beams' | 'slabs' | 'openings' | 'finishes' | 'other' | 'fitout'
 export type Step = { kind: StepKind; storey: number | null; ids: number[]; after: number[] }
 export type Support = {
   id: number; basis: string; on: number[]; any: number[]; later: number[]; doubts: string[]

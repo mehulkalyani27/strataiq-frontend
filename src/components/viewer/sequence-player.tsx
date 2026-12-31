@@ -13,7 +13,8 @@ const labels: Record<StepKind, string> = {
   slabs: 'Slabs and roofs',
   openings: 'Windows, doors and facade',
   finishes: 'Ceilings, finishes and railings',
-  fitout: 'Furniture, services and other',
+  other: 'Other parts',
+  fitout: 'Furniture and services',
 }
 
 type Props = {
