@@ -21,6 +21,7 @@ export function IfcViewer() {
   const [treeSearch, setTreeSearch] = useState('')
   const [dragging, setDragging] = useState(false)
   const [references, setReferences] = useState(false)
+  const orderRequest = useRef(0)
   const [order, setOrder] = useState<Sequence | 'loading' | 'error' | null>(null)
   const ready = status.state === 'ready'
   const curves = ready ? visibility?.curves ?? status.report.curves : 0
@@ -32,12 +33,13 @@ export function IfcViewer() {
   }
 
   async function toggleOrder() {
+    const request = ++orderRequest.current
     if (order) return setOrder(null)
     if (status.state !== 'ready') return
     setOrder('loading')
-    const next = await session.current?.sequence(status.hierarchy).catch(() => null)
+    const next = await session.current?.sequence().catch(() => null)
     // The panel may have been closed, or the model replaced, while waiting.
-    setOrder(current => current === 'loading' ? next?.steps.length ? next : 'error' : current)
+    if (request === orderRequest.current) setOrder(next?.steps.length ? next : 'error')
   }
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export function IfcViewer() {
       }
       setVisibility(null)
       setSelection(null)
+      orderRequest.current++
       setOrder(null)
       setStatus(next)
     }, next => {
@@ -131,7 +134,7 @@ export function IfcViewer() {
           </div>}
         {ready && order && (typeof order === 'string'
           ? <div className="player panel" role="status">{order === 'loading' ? 'Working out the build order…'
-            : 'Couldn’t get the build order. Check that the backend is running, then try again.'}</div>
+            : 'No validated build order available. Close and retry or check the model and service.'}</div>
           : <SequencePlayer sequence={order} items={status.hierarchy} onClose={() => setOrder(null)}
             onShow={(shown, current) => session.current?.showStep(shown, current)} />)}
         {ready &&

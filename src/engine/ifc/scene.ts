@@ -99,10 +99,6 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
     render()
   }
 
-  function boxes() {
-    return [...elements].map(([id, { bounds }]) => ({ id, min: bounds.min.toArray(), max: bounds.max.toArray() }))
-  }
-
   function setVisibility(action: VisibilityAction): Visibility | null {
     const ids = selection.ids
     const visibleCount = isolated?.size ?? elements.size - hidden.size
@@ -242,7 +238,7 @@ export function createScene(host: HTMLElement, onLoss: () => void, onSelect: (id
   canvas.addEventListener('webglcontextlost', onLoss)
 
   return {
-    add, fit, addReferences, zoomToSelection, setVisibility, showStep, boxes, inspect: selection.inspect, clearSelection: selection.clear,
+    add, fit, addReferences, zoomToSelection, setVisibility, showStep, inspect: selection.inspect, clearSelection: selection.clear,
     selectElement(id: number, toggle: boolean) {
       if (elements.get(id)?.parts[0].visible) selection.select(id, toggle)
     },

@@ -1,7 +1,7 @@
 import { dependencies } from '../../../package.json'
 import { validateFile } from './validate-file'
-import { requestSequence } from './sequence'
-import type { Batch, GeometryReport, HierarchyItem, InspectRequest, InspectResult, WorkerEvent } from './messages'
+import { requestPlan } from './sequence'
+import type { Batch, GeometryReport, HierarchyItem, InspectRequest, InspectResult, OpenRequest, WorkerEvent } from './messages'
 import type { createScene, VisibilityAction } from './scene'
 
 export type Status =
@@ -23,6 +23,7 @@ export function createSession(host: HTMLElement, notify: (status: Status) => voi
   let worker: Worker | undefined
   let inspector: Worker | undefined
   let frame = 0
+  let packet: ArrayBuffer | undefined
 
   function dispose() {
     job?.abort()
@@ -35,6 +36,7 @@ export function createSession(host: HTMLElement, notify: (status: Status) => voi
     inspector = undefined
     scene?.dispose()
     scene = undefined
+    packet = undefined
   }
 
   async function open(files: File[]) {
@@ -128,11 +130,12 @@ export function createSession(host: HTMLElement, notify: (status: Status) => voi
             worker?.terminate()
             worker = undefined
             done = data
+            packet = data.packet
             loading('Preparing first view…')
         }
         if (!frame) frame = requestAnimationFrame(drain)
       }
-      worker.postMessage(file)
+      worker.postMessage({ open: file } satisfies OpenRequest)
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Could not open the model.')
     }
@@ -147,7 +150,10 @@ export function createSession(host: HTMLElement, notify: (status: Status) => voi
     zoomToSelection: () => scene?.zoomToSelection(),
     setVisibility: (action: VisibilityAction) => scene?.setVisibility(action) ?? null,
     showReferences: (visible: boolean) => scene?.showReferences(visible),
-    sequence: (hierarchy: HierarchyItem[]) => requestSequence(hierarchy, scene?.boxes() ?? [], job?.signal),
+    async sequence() {
+      if (!packet) throw Error('The shapes could not be prepared')
+      return requestPlan(packet, job?.signal)
+    },
     showStep: (shown: Set<number> | null, current?: number[]) => scene?.showStep(shown, current),
     zoom: (factor: number) => scene?.zoom(factor),
     clear() {

@@ -2,8 +2,10 @@ import { alignFaceLoops, roundBeamFillets } from './prepare-geometry'
 import { IfcAPI, IFCSPACE, IFCRELVOIDSELEMENT, IFCEXTRUDEDAREASOLID, GEOM_TRIANGLES } from 'web-ifc'
 import { extractReferences } from './references'
 import { readHierarchy } from './hierarchy'
+import { createPacker, readFacts } from './packet'
+import { describe } from './sequence'
 import { createPropertyReader } from './properties'
-import type { Batch, InspectRequest, InspectResult, WorkerEvent } from './messages'
+import type { Batch, InspectRequest, InspectResult, OpenRequest, WorkerEvent } from './messages'
 
 function send(message: WorkerEvent, transfer: Transferable[] = []) {
   self.postMessage(message, { transfer })
@@ -12,6 +14,7 @@ function send(message: WorkerEvent, transfer: Transferable[] = []) {
 const capacityError = 'This model exceeds local preview limits. Try a smaller export.'
 
 function extract(api: IfcAPI, model: number) {
+  const packer = createPacker()
   const seen = new Set<number>()
   const products = new Set<number>()
   const empty = new Map<string, { element: number; id: number }>()
@@ -65,6 +68,7 @@ function extract(api: IfcAPI, model: number) {
           }
           size = vertices.byteLength + indices.byteLength
           batch.shapes.push({ id, vertices, indices })
+          packer.add(id, vertices, indices)
           seen.add(id)
         } finally {
           g.delete()
@@ -72,6 +76,7 @@ function extract(api: IfcAPI, model: number) {
       }
       reserve(size)
       rendered.add(mesh.expressID)
+      packer.place(mesh.expressID, id, p.flatTransformation)
       const { x, y, z, w } = p.color
       batch.placements.push({
         geometry: id, element: mesh.expressID, matrix: p.flatTransformation,
@@ -101,8 +106,18 @@ function extract(api: IfcAPI, model: number) {
       } else skipped++
     }
   }
+  const hierarchy = readHierarchy(api, model, rendered)
+  let packet: ArrayBuffer | undefined
+  send({ type: 'stage', label: 'Preparing build order…' })
+  try {
+    const facts = readFacts(api, model)
+    packet = packer.finish(elements => describe(hierarchy, elements.map(({ id }) => ({ id, ...facts.get(id) }))))
+  } catch {
+    // Keep the model viewable even when its build order cannot be prepared.
+    packet = undefined
+  }
   return {
-    hierarchy: readHierarchy(api, model, rendered),
+    hierarchy, packet,
     segments: references.segments, ranges: references.ranges,
     report: { curves: references.ranges.length, emptyAfterCuts, skipped: skipped + references.skipped },
   }
@@ -119,8 +134,8 @@ async function openProperties(file: File) {
 // The inspector runs in a separate, lazy worker using the original file.
 // Terminating it at model close releases its model, index and entire WASM heap.
 let properties: ReturnType<typeof openProperties> | undefined
-self.onmessage = async ({ data }: MessageEvent<File | InspectRequest>) => {
-  if (!(data instanceof File)) {
+self.onmessage = async ({ data }: MessageEvent<OpenRequest | InspectRequest>) => {
+  if (!('open' in data)) {
     const { file, id } = data
     try {
       if (file) properties ??= openProperties(file)
@@ -132,7 +147,7 @@ self.onmessage = async ({ data }: MessageEvent<File | InspectRequest>) => {
     }
     return
   }
-  const file = data
+  const file = data.open
   let failure = 'The IFC reader could not start. Reload the page and try again.'
   try {
     const api = new IfcAPI()
@@ -155,7 +170,7 @@ self.onmessage = async ({ data }: MessageEvent<File | InspectRequest>) => {
     } finally {
       api.CloseModel(model)
     }
-    send({ type: 'done', schema, ...result }, [result.segments.buffer])
+    send({ type: 'done', schema, ...result }, [result.segments.buffer, ...(result.packet ? [result.packet] : [])])
   } catch (error) {
     send({ type: 'failure', message: error instanceof Error && error.message === capacityError ? capacityError : failure })
   }

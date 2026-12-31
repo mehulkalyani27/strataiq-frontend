@@ -13,11 +13,15 @@ export type GeometryReport = { curves: number; emptyAfterCuts: number; skipped: 
 export type WorkerEvent =
   | { type: 'stage'; label: string }
   | { type: 'geometry'; batch: Batch }
-  | { type: 'done'; hierarchy: HierarchyItem[]; schema: string; report: GeometryReport; segments: Float32Array; ranges: CurveRange[] }
+  | {
+    type: 'done'; hierarchy: HierarchyItem[]; schema: string; report: GeometryReport
+    segments: Float32Array; ranges: CurveRange[]; packet?: ArrayBuffer
+  }
   | { type: 'failure'; message: string }
 
 export type PropertyRow = { name: string; value: string; description?: string }
 export type PropertyGroup = { title: string; inherited: boolean; rows: PropertyRow[] }
 export type ElementInfo = { name: string; ifcClass: string; groups: PropertyGroup[] }
+export type OpenRequest = { open: File }
 export type InspectRequest = { file?: File; id: number }
 export type InspectResult = { id: number; info: ElementInfo | null }

@@ -31,9 +31,11 @@ These actions affect the active view only. Closing the model clears all visibili
 
 ## Build order
 
-**Build order** in the floating toolbar plays a suggested construction sequence: the structure from the ground up, then windows and doors, finishes, and furniture and services. The part being built is orange. Play, step or drag the slider; close the panel to show the whole model again. It is a draft to check, not a schedule.
+**Build order** plays a suggested sequence inferred from the model. Each step places its elements together in orange. Play, step or drag the slider. **Review supports** lists flagged elements and jumps to their stages. Missing links can go undetected, so check the entire sequence before using it for planning. Close the player to show the whole model again.
 
-The order comes from the Rust service in `../strataiq-backend`, so start it with `cargo run --release`. The viewer sends it each element's ID, class, storey and bounding box, never the file. Next forwards `/api` to `127.0.0.1:4000`.
+Each step shows its lowest element confidence. The scale runs from 0 (unsupported) through 1 (weak) and 2 (provisional) to 3 (consistent with available evidence). These are qualitative grades. Review inferred brackets, panel fixings and suspension before relying on the sequence.
+
+The order comes from the Rust service in `../strataiq-backend`, so start it with `cargo run --release`. The viewer sends it each element's ID, class, storey, shape, position and load-bearing flag, and which wall each door or window sits in. The packet also includes relationship IDs, connection endpoints and material classifications when available. It never sends names or the file. Next forwards `/api` to `127.0.0.1:4000`.
 
 ## Time estimate
 
@@ -61,7 +63,7 @@ The dev and build scripts bundle the worker with esbuild and copy the matching s
 
 - `npm run typecheck` checks strict TypeScript.
 - `npm run build` exports the site to `out/`. The backend serves it in the packaged app.
-- `npm test` checks the measuring code, then the viewer. The viewer test needs a running server and local Google Chrome. Set VIEWER_URL if the origin differs from http://127.0.0.1:3000. The Playwright test uses a temporary browser profile. Set SCREEN_DIR to save screenshots.
+- `npm test` checks the measuring code and the shape packets, then the viewer. Browser tests need local Google Chrome and a running viewer with the Rust /api/plan endpoint. Set IFC_ARCHITECTURE and IFC_OFFICE to local IFC paths to exercise additional models in the playback test. Set VIEWER_URL if the origin differs from http://127.0.0.1:3000. The Playwright test uses a temporary browser profile. Set SCREEN_DIR to save screenshots.
 
 ## IFC geometry
 

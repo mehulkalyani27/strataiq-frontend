@@ -556,3 +556,16 @@ dt { font-weight: 500; }
   .toolbar .build-order { width: 40px; padding: 0; }
   .toolbar .build-order span { display: none; }
 }
+
+.stage-confidence { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; color: var(--secondary); font-size: var(--caption); }
+.stage-confidence strong { font-weight: 550; font-variant-numeric: tabular-nums; }
+.player .review-toggle { color: var(--accent); font-size: var(--caption); min-height: 34px; padding-inline: 6px; }
+.support-review { max-height: min(200px, 22dvh); overflow: auto; overscroll-behavior: contain; }
+.support-review button { display: grid; gap: 4px; width: 100%; padding: 10px; text-align: left; border-radius: 8px; overflow-wrap: anywhere; }
+.support-review button:hover, .support-review button[aria-current] { background: var(--raised); }
+.support-review button:focus-visible { outline-offset: -2px; }
+.support-review span { color: var(--secondary); }
+.player { max-height: calc(100% - 124px); overflow-y: auto; }
+@media (max-width: 700px) {
+  .workspace:has(.inspector:not(.collapsed)) .player { max-height: calc(100% - var(--sheet, 0px) - 80px); }
+}
