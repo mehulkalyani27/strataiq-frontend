@@ -35,9 +35,21 @@ These actions affect the active view only. Closing the model clears all visibili
 
 The order comes from the Rust service in `../strataiq-backend`, so start it with `cargo run --release`. The viewer sends it each element's ID, class, storey and bounding box, never the file. Next forwards `/api` to `127.0.0.1:4000`.
 
+## Time estimate
+
+There is no screen for this yet. With the backend running and its labour file filled in, this writes a spreadsheet of activities, workers, waiting and days for each model:
+
+```sh
+WORKERS=10 npm run worksheet -- <output folder> <model.ifc>...
+```
+
+`npm run check:models -- <folder of models> <saved results.json>` estimates every model and reports anything that changed since the results were saved. Add `--update` to accept the changes. Set `BACKEND_URL` if the backend isn't at `http://127.0.0.1:4000`.
+
+Quantities come from the shapes, because stored quantities can be wrong.
+
 ## Development
 
-Use Node 22.12+ and npm. Run `npm ci` then `npm run dev`. Open http://localhost:3000. No environment variables, storage or API keys are required. Only **Build order** needs the Rust service.
+Use Node 22.18+ and npm. Run `npm ci` then `npm run dev`. Open http://localhost:3000. No environment variables, storage or API keys are required. Only **Build order** needs the Rust service.
 
 The Next.js client loads Three.js on demand and sends the selected File to a dedicated Web-IFC worker. The worker sends transferable geometry batches back to the renderer. Files are never uploaded or persisted. The test fixture `public/sample-building.ifc` derives from the StrataIQ IFC4 fixture at backend revision 82fd6ad, with surface styles added.
 
@@ -48,8 +60,8 @@ The dev and build scripts bundle the worker with esbuild and copy the matching s
 ## Verification
 
 - `npm run typecheck` checks strict TypeScript.
-- `npm run build` followed by `npm start` serves the production build.
-- Run `npm test` with a running server and local Google Chrome. Set VIEWER_URL if the origin differs from http://127.0.0.1:3000. The Playwright test uses a temporary browser profile. Set SCREEN_DIR to save screenshots.
+- `npm run build` exports the site to `out/`. The backend serves it in the packaged app.
+- `npm test` checks the measuring code, then the viewer. The viewer test needs a running server and local Google Chrome. Set VIEWER_URL if the origin differs from http://127.0.0.1:3000. The Playwright test uses a temporary browser profile. Set SCREEN_DIR to save screenshots.
 
 ## IFC geometry
 

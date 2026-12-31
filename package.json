@@ -6,9 +6,10 @@
     "prepare:viewer": "node scripts/prepare-viewer.mjs",
     "dev": "npm run prepare:viewer && next dev",
     "build": "npm run prepare:viewer && next build",
-    "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/*.test.mjs"
+    "worksheet": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/worksheet.mjs",
+    "check:models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-models.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
